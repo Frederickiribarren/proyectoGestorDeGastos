@@ -143,55 +143,43 @@ if (btnGuardarApariencia) {
   });
 }
 
-// Guardar notificaciones
-const btnGuardarNotificaciones = document.getElementById('btnGuardarNotificaciones');
-if (btnGuardarNotificaciones) {
-  btnGuardarNotificaciones.addEventListener('click', async function() {
-    const btn = this;
-    const textOriginal = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Guardando...';
-    try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (csrfToken && csrfHeader) {
-        headers[csrfHeader] = csrfToken;
-      }
-      const response = await fetch('/api/notificaciones/configuracion', {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify({
-          notificacionesEmail: document.getElementById('notif-email').checked,
-          alertasTransacciones: document.getElementById('notif-transacciones').checked,
-          alertasPresupuesto: document.getElementById('notif-presupuesto').checked,
-          reportesMensuales: document.getElementById('notif-reportes').checked,
-          promociones: document.getElementById('notif-promociones').checked
-        })
-      });
-      if (response.ok) {
-        btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>¡Guardado!';
-        btn.classList.remove('btn-primary');
-        btn.classList.add('btn-success');
-        setTimeout(() => {
-          btn.innerHTML = textOriginal;
-          btn.classList.remove('btn-success');
-          btn.classList.add('btn-primary');
-          btn.disabled = false;
-        }, 1500);
-      } else {
-        throw new Error('Error al guardar');
-      }
-    } catch (error) {
-      console.error('Error al guardar notificaciones:', error);
-      btn.innerHTML = '<i class="bi bi-x-circle me-2"></i>Error';
-      btn.classList.add('btn-danger');
-      setTimeout(() => {
-        btn.innerHTML = textOriginal;
-        btn.classList.remove('btn-danger');
-        btn.disabled = false;
-      }, 1500);
+// Guardar notificaciones automáticamente al cambiar checkboxes
+const checkboxesNotificaciones = [
+  'notif-email',
+  'notif-transacciones',
+  'notif-presupuesto',
+  'notif-reportes',
+  'notif-promociones'
+];
+
+async function guardarNotificaciones() {
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (csrfToken && csrfHeader) {
+      headers[csrfHeader] = csrfToken;
     }
-  });
+    await fetch('/api/notificaciones/configuracion', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        notificacionesEmail: document.getElementById('notif-email').checked,
+        alertasTransacciones: document.getElementById('notif-transacciones').checked,
+        alertasPresupuesto: document.getElementById('notif-presupuesto').checked,
+        reportesMensuales: document.getElementById('notif-reportes').checked,
+        promociones: document.getElementById('notif-promociones').checked
+      })
+    });
+  } catch (error) {
+    console.error('Error al guardar notificaciones:', error);
+  }
 }
+
+checkboxesNotificaciones.forEach(id => {
+  const checkbox = document.getElementById(id);
+  if (checkbox) {
+    checkbox.addEventListener('change', guardarNotificaciones);
+  }
+});
 
 // Toggle 2FA
 const btn2FA = document.getElementById('btn2FA');

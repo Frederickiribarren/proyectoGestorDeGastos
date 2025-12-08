@@ -92,7 +92,7 @@ public class ReportesController {
         
         for (YearMonth mes : ultimos6MesesConDatos) {
             // Formatear etiqueta del mes (ej: "Nov 2025")
-            String mesLabel = mes.getMonth().getDisplayName(TextStyle.SHORT, new Locale("es", "ES")) 
+            String mesLabel = mes.getMonth().getDisplayName(TextStyle.SHORT, Locale.of("es", "ES")) 
                             + " " + mes.getYear();
             meses.add(mesLabel);
 
