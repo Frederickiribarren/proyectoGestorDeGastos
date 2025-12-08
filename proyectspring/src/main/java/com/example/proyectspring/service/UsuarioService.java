@@ -37,12 +37,12 @@ public interface UsuarioService {
     void eliminarCuentaPermanentemente(Long id, EliminarCuentaDTO eliminarCuentaDTO) throws Exception;
     
     // Métodos de recuperación de contraseña
-    Usuario buscarPorEmail(String email);
+    Optional<Usuario> buscarPorEmail(String email);
     
     void actualizarPassword(Long usuarioId, String nuevaPassword);
     
     // Métodos legacy para compatibilidad
     List<Usuario> findAll();
-    Usuario findOne(Long id);
+    Optional<Usuario> findOne(Long id);
     void delete(Long id);
 }

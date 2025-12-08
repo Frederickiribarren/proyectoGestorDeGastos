@@ -36,6 +36,7 @@ public class ConfiguracionUsuarioService {
      */
     @Transactional
     public ConfiguracionUsuario guardarConfiguracion(ConfiguracionUsuario configuracion) {
+        java.util.Objects.requireNonNull(configuracion, "configuracion no puede ser null");
         return configuracionRepository.save(configuracion);
     }
     

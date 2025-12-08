@@ -2,6 +2,7 @@ package com.example.proyectspring.service.impl;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public Usuario saveUsuario(Usuario usuario) {
+        Objects.requireNonNull(usuario, "usuario no puede ser null");
         return usuarioDao.save(usuario);
     }
 
@@ -129,18 +131,23 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public Optional<Usuario> buscarPorId(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         return usuarioDao.findById(id);
     }
 
     @Override
     @Transactional
     public void eliminarUsuario(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         usuarioDao.deleteById(id);
     }
 
     @Override
     @Transactional
+    @SuppressWarnings("null") // JPA Repository methods don't have @NonNull annotations
     public Usuario actualizarPerfil(Long id, PerfilDTO perfilDTO) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(perfilDTO, "perfilDTO no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -171,6 +178,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public boolean cambiarPassword(Long id, SeguridadDTO seguridadDTO) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(seguridadDTO, "seguridadDTO no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -194,6 +203,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public boolean configurarPalabraSeguridad(Long id, String palabraSeguridad) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(palabraSeguridad, "palabraSeguridad no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -205,6 +216,8 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional(readOnly = true)
     public boolean verificarPalabraSeguridad(Long id, String palabraSeguridad) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(palabraSeguridad, "palabraSeguridad no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -217,7 +230,10 @@ public class UsuarioServiceImpl implements UsuarioService {
     
     @Override
     @Transactional
+    @SuppressWarnings("null") // JPA Repository methods don't have @NonNull annotations
     public void eliminarCuentaPermanentemente(Long id, EliminarCuentaDTO eliminarCuentaDTO) throws Exception {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(eliminarCuentaDTO, "eliminarCuentaDTO no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -265,13 +281,15 @@ public class UsuarioServiceImpl implements UsuarioService {
     // Métodos de recuperación de contraseña
     @Override
     @Transactional(readOnly = true)
-    public Usuario buscarPorEmail(String email) {
-        return usuarioDao.findByEmail(email).orElse(null);
+    public Optional<Usuario> buscarPorEmail(String email) {
+        return usuarioDao.findByEmail(email);
     }
 
     @Override
     @Transactional
     public void actualizarPassword(Long usuarioId, String nuevaPassword) {
+        Objects.requireNonNull(usuarioId, "usuarioId no puede ser null");
+        Objects.requireNonNull(nuevaPassword, "nuevaPassword no puede ser null");
         Usuario usuario = usuarioDao.findById(usuarioId)
             .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
@@ -288,13 +306,15 @@ public class UsuarioServiceImpl implements UsuarioService {
 
     @Override
     @Transactional(readOnly = true)
-    public Usuario findOne(Long id) {
-        return usuarioDao.findById(id).orElse(null);
+    public Optional<Usuario> findOne(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        return usuarioDao.findById(id);
     }
 
     @Override
     @Transactional
     public void delete(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         usuarioDao.deleteById(id);
     }
 }

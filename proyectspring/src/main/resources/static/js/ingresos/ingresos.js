@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', function() {
+    // CARGAR INGRESOS DINÁMICAMENTE
+    cargarIngresos();
+    
     const form = document.getElementById('formNuevoIngreso');
     const btnGuardar = document.getElementById('btnGuardarIngreso');
     const modal = document.getElementById('modalNuevoIngreso');
@@ -6,13 +9,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const tipoIngresoSelect = document.getElementById('tipoIngreso');
     const divOrigen = document.getElementById('divOrigen');
     
-    // Establecer fecha actual por defecto
-    if (fechaInput) {
-        const hoy = new Date();
-        const fechaLocal = hoy.getFullYear() + '-' + 
-                          String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
-                          String(hoy.getDate()).padStart(2, '0');
-        fechaInput.value = fechaLocal;
+    // Event listeners para filtros
+    document.getElementById('buscarIngreso').addEventListener('input', aplicarFiltros);
+    document.getElementById('filtroCategoria').addEventListener('change', aplicarFiltros);
+    document.getElementById('filtroMes').addEventListener('change', aplicarFiltros);
+    document.getElementById('btnLimpiarFiltros').addEventListener('click', limpiarFiltros);
+    
+    // Establecer fecha actual cada vez que se abre el modal
+    const modalNuevoIngreso = document.getElementById('modalNuevoIngreso');
+    if (modalNuevoIngreso && fechaInput) {
+        modalNuevoIngreso.addEventListener('show.bs.modal', function() {
+            const hoy = new Date();
+            const fechaLocal = hoy.getFullYear() + '-' + 
+                              String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
+                              String(hoy.getDate()).padStart(2, '0');
+            fechaInput.value = fechaLocal;
+        });
     }
     
     // Mostrar/ocultar campo origen según tipo de ingreso
@@ -171,94 +183,257 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('btnLimpiarFiltros').addEventListener('click', limpiarFiltros);
 });
 
-function poblarFiltroMeses() {
-    const filtroMes = document.getElementById('filtroMes');
-    const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
-                   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// FUNCIÓN PARA CARGAR INGRESOS VÍA AJAX
+async function cargarIngresos() {
+    const tbody = document.getElementById('tbodyIngresos');
     
-    const fechaActual = new Date();
-    const mesActual = fechaActual.getMonth();
-    const anioActual = fechaActual.getFullYear();
-    
-    for (let i = 0; i < 12; i++) {
-        const mes = (mesActual - i + 12) % 12;
-        const anio = mesActual - i < 0 ? anioActual - 1 : anioActual;
-        const option = document.createElement('option');
-        option.value = `${anio}-${String(mes + 1).padStart(2, '0')}`;
-        option.textContent = `${meses[mes]} ${anio}`;
-        filtroMes.appendChild(option);
+    try {
+        const response = await fetch('/ingresos/listar');
+        
+        if (!response.ok) {
+            throw new Error('Error al cargar los ingresos');
+        }
+        
+        const ingresos = await response.json();
+        console.log('Ingresos cargados:', ingresos.length, ingresos);
+        
+        tbody.innerHTML = '';
+        
+        if (ingresos.length === 0) {
+            tbody.innerHTML = `
+                <tr id="emptyState">
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                        <p class="mb-0">No hay ingresos registrados</p>
+                        <small>Comienza agregando tu primer ingreso</small>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        ingresos.forEach(ingreso => {
+            const tr = document.createElement('tr');
+            
+            // Formatear fecha
+            const fecha = ingreso.fecha ? new Date(ingreso.fecha).toLocaleDateString('es-CL') : '-';
+            
+            // Formatear monto
+            const monto = ingreso.monto ? 
+                '$' + parseFloat(ingreso.monto).toLocaleString('es-CL', {minimumFractionDigits: 0, maximumFractionDigits: 0}) + ' CLP' : 
+                '$0 CLP';
+            
+            // Icono según tipo
+            const iconosTipo = {
+                'sueldo': '💰',
+                'transferencia': '💸',
+                'trabajo_extra': '🛠️',
+                'bonificacion': '🎁',
+                'otro': '📦'
+            };
+            const icono = iconosTipo[ingreso.tipoIngreso] || '💵';
+            
+            tr.innerHTML = `
+                <td>${fecha}</td>
+                <td>
+                    <div class="fw-medium">${ingreso.descripcion || 'Sin descripción'}</div>
+                    ${ingreso.categoria ? `<small class="text-muted">${ingreso.categoria}</small>` : ''}
+                </td>
+                <td>
+                    <span class="badge bg-success-subtle text-success">
+                        ${icono} ${ingreso.tipoIngreso || '-'}
+                    </span>
+                </td>
+                <td>${ingreso.origen || '-'}</td>
+                <td class="text-end fw-bold text-success" data-monto="${ingreso.monto || 0}">${monto}</td>
+                <td class="text-center">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary btn-sm" 
+                                onclick="editarIngreso(${ingreso.id})" 
+                                title="Editar">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#modalEliminarIngreso"
+                                data-ingreso-id="${ingreso.id}"
+                                data-ingreso-descripcion="${ingreso.descripcion || 'este ingreso'}"
+                                title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            
+            tbody.appendChild(tr);
+        });
+        
+        // Calcular estadísticas y poblar filtros
+        poblarFiltroMeses();
+        seleccionarMesActual();
+        aplicarFiltros();
+        
+    } catch (error) {
+        console.error('Error al cargar ingresos:', error);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center py-5 text-danger">
+                    <i class="bi bi-exclamation-triangle fs-1 d-block mb-3"></i>
+                    <p class="mb-0">Error al cargar los ingresos</p>
+                    <small>${error.message}</small>
+                    <br>
+                    <button class="btn btn-primary btn-sm mt-3" onclick="cargarIngresos()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Reintentar
+                    </button>
+                </td>
+            </tr>
+        `;
     }
-    
-    // Seleccionar mes actual
-    filtroMes.value = `${anioActual}-${String(mesActual + 1).padStart(2, '0')}`;
-    aplicarFiltros();
 }
 
-function aplicarFiltros() {
-    const filtroTipo = document.getElementById('filtroTipo').value.toLowerCase();
-    const filtroMes = document.getElementById('filtroMes').value;
-    const filas = document.querySelectorAll('#tbodyIngresos tr:not(#emptyState)');
+// Calcular estadísticas basadas en la tabla
+function calcularEstadisticas() {
+    const filas = Array.from(document.querySelectorAll('#tbodyIngresos tr:not(#emptyState)'))
+        .filter(fila => fila.style.display !== 'none');
     
-    let visibles = 0;
+    if (filas.length === 0) {
+        document.getElementById('totalMes').textContent = '$0 CLP';
+        document.getElementById('categoriaPrincipal').textContent = '-';
+        return;
+    }
+    
+    let totalMes = 0;
+    const categoriasContador = {};
     
     filas.forEach(fila => {
-        const tipo = fila.querySelector('td:nth-child(4)').textContent.toLowerCase().trim();
-        const fecha = fila.querySelector('td:nth-child(2)').textContent.trim();
-        const [dia, mes, anio] = fecha.split('/');
-        const fechaFila = `${anio}-${mes}`;
+        // Obtener monto desde el atributo data-monto
+        const montoCelda = fila.querySelector('td:nth-child(5)');
+        const monto = parseFloat(montoCelda.getAttribute('data-monto') || 0);
+        if (!isNaN(monto)) {
+            totalMes += monto;
+        }
         
-        const cumpleTipo = !filtroTipo || tipo === filtroTipo;
-        const cumpleMes = !filtroMes || fechaFila === filtroMes;
+        // Obtener categoría (está en el <small> dentro de la descripción)
+        const descripcionTd = fila.querySelector('td:nth-child(2)');
+        const categoriaSmall = descripcionTd.querySelector('small');
+        const categoria = categoriaSmall ? categoriaSmall.textContent.trim() : 'Sin categoría';
         
-        if (cumpleTipo && cumpleMes) {
+        categoriasContador[categoria] = (categoriasContador[categoria] || 0) + 1;
+    });
+    
+    // Total del mes
+    document.getElementById('totalMes').textContent = '$' + Math.round(totalMes).toLocaleString('es-CL') + ' CLP';
+    
+    // Categoría principal
+    const categoriaPrincipal = Object.keys(categoriasContador).reduce((a, b) => 
+        categoriasContador[a] > categoriasContador[b] ? a : b, '-');
+    
+    // Iconos para categorías
+    const iconosCategorias = {
+        'mensual': '📅 Mensual',
+        'eventual': '🔄 Eventual',
+        'extraordinario': '⭐ Extraordinario',
+        'Sin categoría': '-'
+    };
+    
+    document.getElementById('categoriaPrincipal').textContent = iconosCategorias[categoriaPrincipal] || categoriaPrincipal;
+}
+
+// Poblar el select de meses con los meses que tienen datos
+function poblarFiltroMeses() {
+    const filas = document.querySelectorAll('#tbodyIngresos tr:not(#emptyState)');
+    const mesesSet = new Set();
+    
+    filas.forEach(fila => {
+        const fechaText = fila.querySelector('td:nth-child(1)').textContent.trim();
+        if (fechaText && fechaText !== '-') {
+            // Convertir fecha DD-MM-YYYY a YYYY-MM
+            const partes = fechaText.split('-');
+            if (partes.length === 3) {
+                const mes = partes[1];
+                const anio = partes[2];
+                mesesSet.add(`${anio}-${mes}`);
+            }
+        }
+    });
+    
+    const selectMes = document.getElementById('filtroMes');
+    const opcionActual = selectMes.value;
+    
+    // Limpiar opciones excepto la primera
+    selectMes.innerHTML = '<option value="">Todos los meses</option>';
+    
+    // Ordenar meses y agregar opciones
+    const mesesArray = Array.from(mesesSet).sort().reverse();
+    const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                          'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    
+    mesesArray.forEach(mes => {
+        const [anio, mesNum] = mes.split('-');
+        const nombreMes = nombresMeses[parseInt(mesNum) - 1];
+        const option = document.createElement('option');
+        option.value = mes;
+        option.textContent = `${nombreMes} ${anio}`;
+        selectMes.appendChild(option);
+    });
+}
+
+// Seleccionar el mes actual en el filtro
+function seleccionarMesActual() {
+    const selectMes = document.getElementById('filtroMes');
+    const hoy = new Date();
+    const mesActual = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+    
+    // Buscar si existe la opción del mes actual
+    const opciones = Array.from(selectMes.options);
+    const opcionMesActual = opciones.find(opt => opt.value === mesActual);
+    
+    if (opcionMesActual) {
+        selectMes.value = mesActual;
+    }
+}
+
+// Aplicar filtros
+function aplicarFiltros() {
+    const busqueda = document.getElementById('buscarIngreso').value.toLowerCase();
+    const categoriaFiltro = document.getElementById('filtroCategoria').value;
+    const mesFiltro = document.getElementById('filtroMes').value;
+    
+    const filas = document.querySelectorAll('#tbodyIngresos tr:not(#emptyState)');
+    
+    filas.forEach(fila => {
+        const descripcion = fila.querySelector('td:nth-child(2) .fw-medium').textContent.toLowerCase();
+        const categoriaSmall = fila.querySelector('td:nth-child(2) small');
+        const categoria = categoriaSmall ? categoriaSmall.textContent.trim() : '';
+        const fechaText = fila.querySelector('td:nth-child(1)').textContent.trim();
+        
+        // Convertir fecha a YYYY-MM
+        let mesFila = '';
+        if (fechaText && fechaText !== '-') {
+            const partes = fechaText.split('-');
+            if (partes.length === 3) {
+                mesFila = `${partes[2]}-${partes[1]}`;
+            }
+        }
+        
+        const cumpleBusqueda = descripcion.includes(busqueda);
+        const cumpleCategoria = !categoriaFiltro || categoria === categoriaFiltro;
+        const cumpleMes = !mesFiltro || mesFila === mesFiltro;
+        
+        if (cumpleBusqueda && cumpleCategoria && cumpleMes) {
             fila.style.display = '';
-            visibles++;
         } else {
             fila.style.display = 'none';
         }
     });
     
-    const emptyState = document.getElementById('emptyState');
-    if (emptyState) {
-        emptyState.style.display = visibles === 0 ? '' : 'none';
-    }
-    
     calcularEstadisticas();
 }
 
+// Limpiar filtros
 function limpiarFiltros() {
-    document.getElementById('filtroTipo').value = '';
-    // Resetear al mes actual en lugar de limpiar
-    const fechaActual = new Date();
-    const mesActual = fechaActual.getMonth();
-    const anioActual = fechaActual.getFullYear();
-    document.getElementById('filtroMes').value = `${anioActual}-${String(mesActual + 1).padStart(2, '0')}`;
+    document.getElementById('buscarIngreso').value = '';
+    document.getElementById('filtroCategoria').value = '';
+    seleccionarMesActual();
     aplicarFiltros();
-}
-
-function calcularEstadisticas() {
-    const filas = Array.from(document.querySelectorAll('#tbodyIngresos tr:not(#emptyState)'))
-        .filter(fila => fila.style.display !== 'none');
-    
-    let totalMes = 0;
-    const tiposContador = {};
-    
-    filas.forEach(fila => {
-        const montoText = fila.querySelector('td:nth-child(6)').textContent;
-        const monto = parseFloat(montoText.replace(/[^\d.-]/g, ''));
-        totalMes += monto;
-        
-        const tipo = fila.querySelector('td:nth-child(4)').textContent.trim();
-        tiposContador[tipo] = (tiposContador[tipo] || 0) + 1;
-    });
-    
-    document.getElementById('totalMes').textContent = '$' + totalMes.toLocaleString('es-CL') + ' CLP';
-    
-    const tipoPrincipal = Object.keys(tiposContador).reduce((a, b) => 
-        tiposContador[a] > tiposContador[b] ? a : b, '-');
-    document.getElementById('tipoPrincipal').textContent = tipoPrincipal;
-    
-    // Calcular promedio mensual (últimos 3 meses)
-    const promedioMensual = totalMes; // Por ahora solo el mes actual
-    document.getElementById('promedioMensual').textContent = '$' + promedioMensual.toLocaleString('es-CL') + ' CLP';
 }

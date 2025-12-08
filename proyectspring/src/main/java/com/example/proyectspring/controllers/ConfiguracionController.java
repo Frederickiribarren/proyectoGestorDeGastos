@@ -69,8 +69,12 @@ public class ConfiguracionController {
         // Obtener o crear configuración del usuario
         ConfiguracionUsuario config = configuracionService.obtenerOCrearConfiguracion(usuario);
         
+        // Verificar si tiene 2FA activado
+        boolean tiene2FA = config.isAutenticacionDosFactores() && usuario.getPalabraSeguridad() != null;
+        
         model.addAttribute("usuario", usuario);
         model.addAttribute("config", config);
+        model.addAttribute("tiene2FA", tiene2FA);
         return "configuracion/configuracion";
     }
     

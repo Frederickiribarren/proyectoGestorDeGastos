@@ -19,6 +19,7 @@ public class IngresoMonetarioServiceImpl implements IngresoMonetarioService {
     
     @Override
     public IngresoMonetario guardarIngreso(IngresoMonetario ingreso) {
+        java.util.Objects.requireNonNull(ingreso, "ingreso no puede ser null");
         return ingresoMonetarioRepository.save(ingreso);
     }
     
@@ -39,6 +40,7 @@ public class IngresoMonetarioServiceImpl implements IngresoMonetarioService {
     
     @Override
     public void eliminarIngreso(Long id) {
+        java.util.Objects.requireNonNull(id, "id no puede ser null");
         ingresoMonetarioRepository.deleteById(id);
     }
     

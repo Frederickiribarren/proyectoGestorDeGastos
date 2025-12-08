@@ -148,7 +148,7 @@
                     <td>
                       <span class="badge badge-pago badge-debito" th:text="${gasto.metodoPago}">Método</span>
                     </td>
-                    <td class="text-end fw-semibold"
+                    <td class="text-end fw-semibold" th:attr="data-monto=${gasto.monto}"
                       th:text="${'$' + #numbers.formatDecimal(gasto.monto, 0, 'POINT', 0, 'COMMA') + ' CLP'}">$0 CLP
                     </td>
                     <td class="text-center">

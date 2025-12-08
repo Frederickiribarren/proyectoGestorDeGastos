@@ -33,56 +33,53 @@
 
         <!-- RESUMEN RÁPIDO -->
         <div class="row mb-4">
-          <div class="col-md-4 mb-3 mb-md-0">
+          <div class="col-md-6 mb-3 mb-md-0">
             <div class="card border-0 bg-light shadow-sm">
               <div class="card-body text-center py-3">
                 <i class="bi bi-calendar-check text-success fs-3 mb-2"></i>
                 <h6 class="text-muted mb-1 small">Ingresos del Mes</h6>
-                <h4 class="fw-bold mb-0 text-success" id="totalMes" th:text="${'$' + #numbers.formatDecimal(totalIngresosMes, 0, 'COMMA', 0, 'POINT') + ' CLP'}">$0 CLP</h4>
+                <h4 class="fw-bold mb-0 text-success" id="totalMes">$0 CLP</h4>
               </div>
             </div>
           </div>
-          <div class="col-md-4 mb-3 mb-md-0">
-            <div class="card border-0 bg-light shadow-sm">
-              <div class="card-body text-center py-3">
-                <i class="bi bi-graph-up text-primary fs-3 mb-2"></i>
-                <h6 class="text-muted mb-1 small">Promedio Mensual</h6>
-                <h4 class="fw-bold mb-0" id="promedioMensual" th:text="${'$' + #numbers.formatDecimal(promedioMensual, 0, 'COMMA', 0, 'POINT') + ' CLP'}">$0 CLP</h4>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-4 mb-3 mb-md-0">
+          <div class="col-md-6 mb-3 mb-md-0">
             <div class="card border-0 bg-light shadow-sm">
               <div class="card-body text-center py-3">
                 <i class="bi bi-star text-warning fs-3 mb-2"></i>
-                <h6 class="text-muted mb-1 small">Tipo Principal</h6>
-                <h4 class="fw-bold mb-0" id="tipoPrincipal">-</h4>
+                <h6 class="text-muted mb-1 small">Categoría Principal</h6>
+                <h4 class="fw-bold mb-0" id="categoriaPrincipal">-</h4>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- SECCIÓN DE FILTROS -->
+        <!-- SECCIÓN DE FILTROS Y BÚSQUEDA -->
         <div class="row mb-4">
-          <div class="col-md-4 mb-3 mb-md-0">
-            <select class="form-select" id="filtroTipo">
-              <option value="">Todos los tipos</option>
-              <option value="sueldo">💰 Sueldo</option>
-              <option value="transferencia">💸 Transferencia</option>
-              <option value="trabajo_extra">🛠️ Trabajo Extra</option>
-              <option value="bonificacion">🎁 Bonificación</option>
-              <option value="otro">📦 Otro</option>
+          <div class="col-md-5 mb-3 mb-md-0">
+            <div class="input-group">
+              <span class="input-group-text bg-light">
+                <i class="bi bi-search"></i>
+              </span>
+              <input type="text" class="form-control" id="buscarIngreso" placeholder="Buscar por descripción...">
+            </div>
+          </div>
+          <div class="col-md-3 mb-3 mb-md-0">
+            <select class="form-select" id="filtroCategoria">
+              <option value="">Todas las categorías</option>
+              <option value="mensual">📅 Mensual</option>
+              <option value="eventual">🔄 Eventual</option>
+              <option value="extraordinario">⭐ Extraordinario</option>
             </select>
           </div>
-          <div class="col-md-4 mb-3 mb-md-0">
+          <div class="col-md-3 mb-3 mb-md-0">
             <select class="form-select" id="filtroMes">
               <option value="">Todos los meses</option>
+              <!-- Las opciones se generarán dinámicamente con JavaScript -->
             </select>
           </div>
-          <div class="col-md-4">
-            <button type="button" class="btn btn-outline-secondary w-100" id="btnLimpiarFiltros">
-              <i class="bi bi-x-circle me-1"></i>
-              Limpiar filtros
+          <div class="col-md-1">
+            <button type="button" class="btn btn-outline-secondary w-100" id="btnLimpiarFiltros" title="Limpiar filtros">
+              <i class="bi bi-x-circle"></i>
             </button>
           </div>
         </div>
@@ -100,7 +97,6 @@
               <table class="table table-hover align-middle mb-0" id="tablaIngresos">
                 <thead class="table-light">
                   <tr>
-                    <th class="ps-4">#</th>
                     <th>Fecha</th>
                     <th>Descripción</th>
                     <th>Tipo</th>
@@ -110,46 +106,11 @@
                   </tr>
                 </thead>
                 <tbody id="tbodyIngresos">
-                  <tr th:if="${ingresos != null and !ingresos.isEmpty()}" 
-                      th:each="ingreso, iterStat : ${ingresos}">
-                    <td class="ps-4" th:text="${iterStat.count}">1</td>
-                    <td th:text="${#temporals.format(ingreso.fecha, 'dd/MM/yyyy')}">01/11/2024</td>
-                    <td th:text="${ingreso.descripcion}">Descripción</td>
-                    <td>
-                      <span class="badge bg-success" th:text="${ingreso.tipoIngreso}">Tipo</span>
-                    </td>
-                    <td th:text="${ingreso.origen != null ? ingreso.origen : '-'}">-</td>
-                    <td class="text-end fw-semibold text-success" 
-                        th:text="${'$' + #numbers.formatDecimal(ingreso.monto, 0, 'COMMA', 0, 'POINT') + ' CLP'}">$0 CLP</td>
-                    <td class="text-center">
-                      <button class="btn btn-sm btn-success btn-action me-1" 
-                              data-bs-toggle="modal" 
-                              data-bs-target="#modalEditarIngreso" 
-                              th:attr="data-ingreso-id=${ingreso.id}, 
-                                       data-ingreso-descripcion=${ingreso.descripcion},
-                                       data-ingreso-monto=${ingreso.monto},
-                                       data-ingreso-fecha=${ingreso.fecha},
-                                       data-ingreso-tipo=${ingreso.tipoIngreso},
-                                       data-ingreso-origen=${ingreso.origen},
-                                       data-ingreso-categoria=${ingreso.categoria}"
-                              title="Editar">
-                        <i class="bi bi-pencil"></i>
-                      </button>
-                      <button class="btn btn-sm btn-danger" 
-                              data-bs-toggle="modal" 
-                              data-bs-target="#modalEliminarIngreso" 
-                              th:attr="data-ingreso-id=${ingreso.id}, data-ingreso-descripcion=${ingreso.descripcion}"
-                              title="Eliminar">
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    </td>
-                  </tr>
-                  
-                  <tr th:if="${ingresos == null or ingresos.isEmpty()}" id="emptyState">
-                    <td colspan="7" class="text-center py-5 text-muted">
-                      <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-                      <p class="mb-0">No hay ingresos registrados</p>
-                      <small>Haga clic en "Nuevo Ingreso" para agregar uno</small>
+                  <tr>
+                    <td colspan="6" class="text-center py-4">
+                      <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                      </div>
                     </td>
                   </tr>
                 </tbody>

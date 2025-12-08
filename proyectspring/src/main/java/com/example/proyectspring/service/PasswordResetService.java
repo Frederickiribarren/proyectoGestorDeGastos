@@ -1,5 +1,6 @@
 package com.example.proyectspring.service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,12 +26,14 @@ public class PasswordResetService {
 
     @Transactional
     public void crearTokenRecuperacion(String email, String baseUrl) {
-        Usuario usuario = usuarioService.buscarPorEmail(email);
+        Optional<Usuario> usuarioOpt = usuarioService.buscarPorEmail(email);
         
-        if (usuario == null) {
+        if (usuarioOpt.isEmpty()) {
             // Por seguridad, no revelamos si el email existe o no
             return;
         }
+        
+        Usuario usuario = usuarioOpt.get();
         
         // Eliminar tokens anteriores del usuario
         tokenRepository.deleteByUsuarioId(usuario.getId());
@@ -89,19 +92,20 @@ public class PasswordResetService {
         emailService.sendHtmlEmail(email, "Recuperación de Contraseña - PocketBook", htmlContent);
     }
 
-    public PasswordResetToken validarToken(String token) {
+    public Optional<PasswordResetToken> validarToken(String token) {
         return tokenRepository.findByToken(token)
-            .filter(t -> !t.isUsado() && !t.isExpirado())
-            .orElse(null);
+            .filter(t -> !t.isUsado() && !t.isExpirado());
     }
 
     @Transactional
     public boolean cambiarPassword(String token, String nuevaPassword) {
-        PasswordResetToken resetToken = validarToken(token);
+        Optional<PasswordResetToken> resetTokenOpt = validarToken(token);
         
-        if (resetToken == null) {
+        if (resetTokenOpt.isEmpty()) {
             return false;
         }
+        
+        PasswordResetToken resetToken = resetTokenOpt.get();
         
         // Cambiar contraseña
         usuarioService.actualizarPassword(resetToken.getUsuario().getId(), nuevaPassword);

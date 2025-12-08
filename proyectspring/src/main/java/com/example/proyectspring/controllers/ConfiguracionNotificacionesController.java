@@ -1,6 +1,7 @@
 package com.example.proyectspring.controllers;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Optional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -28,12 +29,8 @@ public class ConfiguracionNotificacionesController {
             Usuario usuario = usuarioService.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-            ConfiguracionNotificaciones config = notificacionService.obtenerConfiguracion(usuario.getId());
-            
-            if (config == null) {
-                // Crear configuración por defecto si no existe
-                config = notificacionService.crearConfiguracionPorDefecto(usuario);
-            }
+            Optional<ConfiguracionNotificaciones> configOpt = notificacionService.obtenerConfiguracion(usuario.getId());
+            ConfiguracionNotificaciones config = configOpt.orElseGet(() -> notificacionService.crearConfiguracionPorDefecto(usuario));
 
             ConfiguracionNotificacionesDTO dto = new ConfiguracionNotificacionesDTO(
                 config.isNotificacionesEmail(),
@@ -58,11 +55,8 @@ public class ConfiguracionNotificacionesController {
             Usuario usuario = usuarioService.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-            ConfiguracionNotificaciones config = notificacionService.obtenerConfiguracion(usuario.getId());
-            
-            if (config == null) {
-                config = new ConfiguracionNotificaciones(usuario);
-            }
+            Optional<ConfiguracionNotificaciones> configOpt = notificacionService.obtenerConfiguracion(usuario.getId());
+            ConfiguracionNotificaciones config = configOpt.orElse(new ConfiguracionNotificaciones(usuario));
 
             config.setNotificacionesEmail(dto.isNotificacionesEmail());
             config.setAlertasTransacciones(dto.isAlertasTransacciones());

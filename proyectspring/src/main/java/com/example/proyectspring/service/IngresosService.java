@@ -24,7 +24,7 @@ public interface IngresosService {
 
     public List<Ingresos> findAllIngresos();
 
-    public Ingresos findIngresosById(Long id);
+    public Optional<Ingresos> findIngresosById(Long id);
 
     public void deleteIngresos(Long id);
 

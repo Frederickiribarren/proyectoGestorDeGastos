@@ -129,7 +129,8 @@ public class PerfilController {
         
         if (result.hasErrors()) {
             String email = principal.getName();
-            Usuario usuario = usuarioService.findByEmail(email).orElse(null);
+            Usuario usuario = usuarioService.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
             model.addAttribute("usuario", usuario);
             model.addAttribute("error", "Por favor, corrige los errores en el formulario");
             return "perfil/perfil";

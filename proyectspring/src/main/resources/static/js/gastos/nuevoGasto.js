@@ -431,39 +431,68 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Función para actualizar estadísticas SIEMPRE usando el array gastos
     function actualizarEstadisticas() {
-        if (!gastos || gastos.length === 0) {
+        // Obtener solo las filas visibles (filtradas)
+        const filasVisibles = Array.from(document.querySelectorAll('#tbodyGastos tr:not(#emptyState):not(#noResultsRow)'))
+            .filter(fila => fila.style.display !== 'none');
+        
+        if (filasVisibles.length === 0) {
             document.getElementById('totalMes').textContent = '$0 CLP';
             document.getElementById('promedioDiario').textContent = '$0 CLP';
             document.getElementById('categoriaPrincipal').textContent = '-';
             return;
         }
 
-        // Gastos del mes actual
-        const fechaActual = new Date();
-        const mesActual = fechaActual.getMonth();
-        const añoActual = fechaActual.getFullYear();
-        const gastosMes = gastos.filter(g => {
-            const fecha = new Date(g.fecha + 'T00:00:00');
-            return fecha.getMonth() === mesActual && fecha.getFullYear() === añoActual;
+        // Calcular total de gastos visibles
+        let totalMes = 0;
+        const categoriasCont = {};
+        
+        filasVisibles.forEach(fila => {
+            // Obtener monto - columna 5 (Fecha, Descripción, Categoría, Método, Monto)
+            const montoCell = fila.querySelector('td:nth-child(5)');
+            let monto = parseFloat(montoCell?.getAttribute('data-monto') || 0);
+            
+            // Si data-monto no existe, parsear el texto
+            if (monto === 0 && montoCell) {
+                const montoTexto = montoCell.textContent.replace(/[^\d]/g, '');
+                monto = parseFloat(montoTexto) || 0;
+            }
+            
+            totalMes += monto;
+            
+            // Obtener categoría - columna 3
+            const categoriaCell = fila.querySelector('td:nth-child(3) .badge-categoria');
+            const categoria = categoriaCell?.textContent.trim().toLowerCase() || '';
+            if (categoria) {
+                categoriasCont[categoria] = (categoriasCont[categoria] || 0) + 1;
+            }
         });
-        const totalMes = gastosMes.reduce((sum, g) => sum + g.monto, 0);
+        
         document.getElementById('totalMes').textContent = `$${formatearPesosChilenos(totalMes)} CLP`;
 
-        // Promedio diario
-        const diasDelMes = new Date(añoActual, mesActual + 1, 0).getDate();
+        // Promedio diario basado en el mes filtrado
+        const mesFiltro = document.getElementById('filtroMes')?.value;
+        let diasDelMes = 30; // Por defecto
+        
+        if (mesFiltro) {
+            // Si hay un mes seleccionado, calcular los días de ese mes
+            const [año, mes] = mesFiltro.split('-');
+            diasDelMes = new Date(parseInt(año), parseInt(mes), 0).getDate();
+        } else {
+            // Si no hay filtro, usar el mes actual
+            const fechaActual = new Date();
+            diasDelMes = new Date(fechaActual.getFullYear(), fechaActual.getMonth() + 1, 0).getDate();
+        }
+        
         const promedio = Math.round(totalMes / diasDelMes);
         document.getElementById('promedioDiario').textContent = `$${formatearPesosChilenos(promedio)} CLP`;
 
         // Categoría principal
-        const categoriasCont = {};
-        gastosMes.forEach(g => {
-            categoriasCont[g.categoria] = (categoriasCont[g.categoria] || 0) + 1;
-        });
         let catPrincipal = '-';
         let maxCont = 0;
         for (const [cat, cont] of Object.entries(categoriasCont)) {
             if (cont > maxCont) {
                 maxCont = cont;
+                // Buscar el icono y nombre en el objeto categorias
                 const categoriaInfo = categorias[cat];
                 catPrincipal = categoriaInfo ? `${categoriaInfo.icono} ${categoriaInfo.nombre}` : cat;
             }

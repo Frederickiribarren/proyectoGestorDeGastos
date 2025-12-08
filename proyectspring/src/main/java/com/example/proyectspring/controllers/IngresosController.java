@@ -39,10 +39,49 @@ public class IngresosController {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
         List<IngresoMonetario> ingresos = ingresoMonetarioService.obtenerIngresosPorUsuario(usuario);
+        System.out.println("DEBUG: Número de ingresos encontrados: " + ingresos.size());
+        if (!ingresos.isEmpty()) {
+            System.out.println("DEBUG: Primer ingreso - " + ingresos.get(0).getDescripcion() + " - $" + ingresos.get(0).getMonto());
+        }
+        
+        // Calcular estadísticas para los widgets de resumen
+        java.time.YearMonth mesActual = java.time.YearMonth.now();
+        java.time.LocalDate inicioMes = mesActual.atDay(1);
+        java.time.LocalDate finMes = mesActual.atEndOfMonth();
+        
+        double totalIngresosMes = ingresos.stream()
+            .filter(i -> i.getFecha() != null && !i.getFecha().isBefore(inicioMes) && !i.getFecha().isAfter(finMes))
+            .mapToDouble(i -> i.getMonto() != null ? i.getMonto() : 0.0)
+            .sum();
+        
+        // Calcular promedio mensual de los últimos 6 meses
+        java.time.YearMonth hace6Meses = mesActual.minusMonths(5);
+        double sumaUltimos6Meses = ingresos.stream()
+            .filter(i -> i.getFecha() != null && !java.time.YearMonth.from(i.getFecha()).isBefore(hace6Meses))
+            .mapToDouble(i -> i.getMonto() != null ? i.getMonto() : 0.0)
+            .sum();
+        double promedioMensual = sumaUltimos6Meses / 6.0;
         
         model.addAttribute("usuario", usuario);
         model.addAttribute("ingresos", ingresos);
+        model.addAttribute("totalIngresosMes", totalIngresosMes);
+        model.addAttribute("promedioMensual", promedioMensual);
         return "ingresos/ingresos";
+    }
+    
+    @GetMapping("/ingresos/listar")
+    @ResponseBody
+    public ResponseEntity<List<IngresoMonetario>> listarIngresos(Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).build();
+        }
+        
+        String email = principal.getName();
+        Usuario usuario = usuarioService.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        
+        List<IngresoMonetario> ingresos = ingresoMonetarioService.obtenerIngresosPorUsuario(usuario);
+        return ResponseEntity.ok(ingresos);
     }
     
     @PostMapping("/ingresos/guardar")

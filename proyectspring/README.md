@@ -274,6 +274,35 @@ cd proyectoGestorDeGastos/proyectspring
 ./mvnw clean install
 ```
 
+### Scripts de despliegue (Windows y Unix)
+
+Se incluyen scripts para facilitar el build en distintos entornos:
+
+- **`deploy.sh`**: script Bash para sistemas Unix/Git Bash/WSL. Detecta `mvnw` y, cuando se ejecuta en Git Bash sobre Windows, también intentará usar `mvnw.cmd` vía `cmd.exe`.
+- **`deploy.ps1`**: script PowerShell para Windows. Detecta `mvnw.cmd`, `mvnw` o `mvn` y ejecuta el comando apropiado.
+
+Uso recomendado:
+
+PowerShell (Windows):
+```powershell
+cd .\proyectspring
+.\deploy.ps1
+```
+
+Git Bash / WSL (Unix-like):
+```bash
+cd proyectspring
+./deploy.sh
+```
+
+Nota: también puedes ejecutar el wrapper de Maven directamente en Windows:
+```powershell
+cd .\proyectspring
+.\mvnw.cmd clean install
+```
+
+Si tu JDK es Java 21, el proyecto ya está configurado para `java.version=21`. Si usas una versión anterior (17), ajusta `pom.xml` o instala la JDK correspondiente.
+
 3. **Ejecutar la aplicación**
 
 **Opción 1: Con Maven Wrapper**

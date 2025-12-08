@@ -38,11 +38,18 @@ public class EmailServiceImpl implements IEmailService {
     }
 
     @Override
+    @SuppressWarnings("null") // Spring Mail methods don't have @NonNull annotations
     public void sendHtmlEmail(String toUser, String subject, String htmlContent) {
+        java.util.Objects.requireNonNull(toUser, "toUser no puede ser null");
+        java.util.Objects.requireNonNull(subject, "subject no puede ser null");
+        java.util.Objects.requireNonNull(htmlContent, "htmlContent no puede ser null");
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
             
+            if (emailUser == null || emailUser.isEmpty()) {
+                throw new IllegalStateException("Email user no configurado");
+            }
             helper.setFrom(emailUser);
             helper.setTo(toUser);
             helper.setSubject(subject);
@@ -55,17 +62,30 @@ public class EmailServiceImpl implements IEmailService {
     }
 
     @Override
+    @SuppressWarnings("null") // Spring Mail methods don't have @NonNull annotations
     public void sendEmailWithFile(String toUser, String subject, String message, File file) {
+        java.util.Objects.requireNonNull(toUser, "toUser no puede ser null");
+        java.util.Objects.requireNonNull(subject, "subject no puede ser null");
+        java.util.Objects.requireNonNull(message, "message no puede ser null");
+        java.util.Objects.requireNonNull(file, "file no puede ser null");
 
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             MimeMessageHelper mimeMessageHelper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
 
+            if (emailUser == null || emailUser.isEmpty()) {
+                throw new IllegalStateException("Email user no configurado");
+            }
             mimeMessageHelper.setFrom(emailUser);
             mimeMessageHelper.setTo(toUser);
             mimeMessageHelper.setSubject(subject);
             mimeMessageHelper.setText(message, true); // true = HTML
-            mimeMessageHelper.addAttachment(file.getName(), file);
+            
+            String fileName = file.getName();
+            if (fileName == null || fileName.isEmpty()) {
+                fileName = "attachment.pdf";
+            }
+            mimeMessageHelper.addAttachment(fileName, file);
             
             mailSender.send(mimeMessage);
 

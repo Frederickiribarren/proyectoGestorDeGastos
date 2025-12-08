@@ -1,5 +1,7 @@
 package com.example.proyectspring.controllers;
 
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -44,9 +46,9 @@ public class PasswordResetController {
 
     @GetMapping("/cambiar")
     public String mostrarFormularioCambio(@RequestParam String token, Model model) {
-        PasswordResetToken resetToken = passwordResetService.validarToken(token);
+        Optional<PasswordResetToken> resetTokenOpt = passwordResetService.validarToken(token);
         
-        if (resetToken == null) {
+        if (resetTokenOpt.isEmpty()) {
             model.addAttribute("error", "El enlace es inválido o ha expirado.");
             return "error-token";
         }

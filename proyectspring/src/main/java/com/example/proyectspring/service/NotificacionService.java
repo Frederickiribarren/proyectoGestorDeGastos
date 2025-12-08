@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.*;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,12 +35,13 @@ public class NotificacionService {
     private IIngresosDao ingresosDao;
 
     @Transactional(readOnly = true)
-    public ConfiguracionNotificaciones obtenerConfiguracion(Long usuarioId) {
-        return configuracionRepo.findByUsuarioId(usuarioId).orElse(null);
+    public Optional<ConfiguracionNotificaciones> obtenerConfiguracion(Long usuarioId) {
+        return configuracionRepo.findByUsuarioId(usuarioId);
     }
 
     @Transactional
     public ConfiguracionNotificaciones guardarConfiguracion(ConfiguracionNotificaciones config) {
+        Objects.requireNonNull(config, "config no puede ser null");
         return configuracionRepo.save(config);
     }
 
@@ -50,89 +52,92 @@ public class NotificacionService {
     }
 
     public void enviarNotificacionTransaccion(Usuario usuario, String tipo, Double monto, String descripcion) {
-        ConfiguracionNotificaciones config = obtenerConfiguracion(usuario.getId());
-        
-        if (config == null || !config.isNotificacionesEmail() || !config.isAlertasTransacciones()) {
-            return;
-        }
+        Optional<ConfiguracionNotificaciones> configOpt = obtenerConfiguracion(usuario.getId());
 
-        String asunto = "Nueva Transacción - PocketBook";
-        String htmlContent = crearEmailTransaccion(usuario.getNombre(), tipo, monto, descripcion);
-        
-        emailService.sendHtmlEmail(usuario.getEmail(), asunto, htmlContent);
+        configOpt.filter(c -> c.isNotificacionesEmail() && c.isAlertasTransacciones())
+            .ifPresent(config -> {
+                String asunto = "Nueva Transacción - PocketBook";
+                String htmlContent = crearEmailTransaccion(usuario.getNombre(), tipo, monto, descripcion);
+                emailService.sendHtmlEmail(usuario.getEmail(), asunto, htmlContent);
+            });
     }
 
     public void enviarReporteMensual(Usuario usuario, YearMonth mesAnterior) {
-        ConfiguracionNotificaciones config = obtenerConfiguracion(usuario.getId());
-        
-        if (config == null || !config.isNotificacionesEmail() || !config.isReportesMensuales()) {
-            return;
-        }
+        Optional<ConfiguracionNotificaciones> configOpt = obtenerConfiguracion(usuario.getId());
 
-        // Obtener transacciones del mes anterior
-        LocalDate inicio = mesAnterior.atDay(1);
-        LocalDate fin = mesAnterior.atEndOfMonth();
-        
-        java.util.List<Ingresos> transacciones = ingresosDao.findByUsuario(usuario).stream()
-            .filter(t -> !t.getFecha().isBefore(inicio) && !t.getFecha().isAfter(fin))
-            .collect(Collectors.toList());
+        configOpt.filter(c -> c.isNotificacionesEmail() && c.isReportesMensuales())
+            .ifPresent(config -> {
+                // Obtener transacciones del mes anterior
+                LocalDate inicio = mesAnterior.atDay(1);
+                LocalDate fin = mesAnterior.atEndOfMonth();
 
-        if (transacciones.isEmpty()) {
-            return; // No enviar si no hay transacciones
-        }
+                java.util.List<Ingresos> transacciones = ingresosDao.findByUsuario(usuario).stream()
+                    .filter(t -> !t.getFecha().isBefore(inicio) && !t.getFecha().isAfter(fin))
+                    .collect(Collectors.toList());
 
-        // Calcular totales
-        double totalIngresos = transacciones.stream()
-            .filter(t -> t.getMonto() > 0)
-            .mapToDouble(Ingresos::getMonto)
-            .sum();
+                if (transacciones.isEmpty()) {
+                    return; // No enviar si no hay transacciones
+                }
 
-        double totalGastos = Math.abs(transacciones.stream()
-            .filter(t -> t.getMonto() < 0)
-            .mapToDouble(Ingresos::getMonto)
-            .sum());
+                // Calcular totales
+                double totalIngresos = transacciones.stream()
+                    .filter(t -> t.getMonto() > 0)
+                    .mapToDouble(Ingresos::getMonto)
+                    .sum();
 
-        double balance = totalIngresos - totalGastos;
+                double totalGastos = Math.abs(transacciones.stream()
+                    .filter(t -> t.getMonto() < 0)
+                    .mapToDouble(Ingresos::getMonto)
+                    .sum());
 
-        // Categorías principales
-        Map<String, Double> gastosPorCategoria = transacciones.stream()
-            .filter(t -> t.getMonto() < 0)
-            .collect(Collectors.groupingBy(
-                Ingresos::getCategoria,
-                Collectors.summingDouble(t -> Math.abs(t.getMonto()))
-            ));
+                double balance = totalIngresos - totalGastos;
 
-        String mesNombre = mesAnterior.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es", "ES"));
-        String asunto = "Reporte Mensual " + mesNombre + " " + mesAnterior.getYear() + " - PocketBook";
-        
-        // Generar PDF
-        File pdfFile = generarPdfReporteMensual(
-            usuario.getNombre(),
-            mesAnterior,
-            totalIngresos,
-            totalGastos,
-            balance,
-            gastosPorCategoria,
-            transacciones
-        );
-        
-        String htmlContent = crearEmailReporteMensual(
-            usuario.getNombre(),
-            mesAnterior,
-            totalIngresos,
-            totalGastos,
-            balance,
-            gastosPorCategoria,
-            transacciones.size()
-        );
-        
-        // Enviar email con PDF adjunto
-        emailService.sendEmailWithFile(usuario.getEmail(), asunto, htmlContent, pdfFile);
-        
-        // Eliminar archivo temporal
-        if (pdfFile != null && pdfFile.exists()) {
-            pdfFile.delete();
-        }
+                // Categorías principales
+                Map<String, Double> gastosPorCategoria = transacciones.stream()
+                    .filter(t -> t.getMonto() < 0)
+                    .collect(Collectors.groupingBy(
+                        Ingresos::getCategoria,
+                        Collectors.summingDouble(t -> Math.abs(t.getMonto()))
+                    ));
+
+                String mesNombre = mesAnterior.getMonth().getDisplayName(TextStyle.FULL, Locale.of("es", "ES"));
+                String asunto = "Reporte Mensual " + mesNombre + " " + mesAnterior.getYear() + " - PocketBook";
+
+                // Generar PDF
+                java.util.Optional<File> pdfFileOpt = generarPdfReporteMensual(
+                    usuario.getNombre(),
+                    mesAnterior,
+                    totalIngresos,
+                    totalGastos,
+                    balance,
+                    gastosPorCategoria,
+                    transacciones
+                );
+
+                String htmlContent = crearEmailReporteMensual(
+                    usuario.getNombre(),
+                    mesAnterior,
+                    totalIngresos,
+                    totalGastos,
+                    balance,
+                    gastosPorCategoria,
+                    transacciones.size()
+                );
+
+                // Enviar email con PDF adjunto (si fue generado)
+                if (pdfFileOpt.isPresent()) {
+                    File pdfFile = pdfFileOpt.get();
+                    emailService.sendEmailWithFile(usuario.getEmail(), asunto, htmlContent, pdfFile);
+
+                    // Eliminar archivo temporal
+                    if (pdfFile.exists()) {
+                        pdfFile.delete();
+                    }
+                } else {
+                    // No se generó PDF: enviar solo el HTML
+                    emailService.sendHtmlEmail(usuario.getEmail(), asunto, htmlContent);
+                }
+            });
     }
 
     private String crearEmailTransaccion(String nombre, String tipo, Double monto, String descripcion) {
@@ -279,7 +284,7 @@ public class NotificacionService {
             );
     }
 
-    private File generarPdfReporteMensual(String nombre, YearMonth mes, double totalIngresos, 
+    private java.util.Optional<File> generarPdfReporteMensual(String nombre, YearMonth mes, double totalIngresos, 
                                           double totalGastos, double balance, 
                                           Map<String, Double> gastosPorCategoria,
                                           java.util.List<Ingresos> transacciones) {
@@ -453,12 +458,12 @@ public class NotificacionService {
             document.add(footer);
 
             document.close();
-            
-            return pdfFile;
-            
+
+            return java.util.Optional.of(pdfFile);
+
         } catch (Exception e) {
             e.printStackTrace();
-            return null;
+            return java.util.Optional.empty();
         }
     }
 }

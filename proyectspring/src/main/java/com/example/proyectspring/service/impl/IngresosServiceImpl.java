@@ -2,6 +2,7 @@ package com.example.proyectspring.service.impl;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,12 +90,12 @@ public class IngresosServiceImpl implements IngresosService {
         Optional<ConfiguracionTarjeta> configOpt = configuracionTarjetaService
                 .obtenerConfiguracionPorUsuarioYTarjeta(usuario, nombreTarjeta);
         
-        Integer diaCorte = configOpt.map(ConfiguracionTarjeta::getDiaCorte).orElse(null);
+        Optional<Integer> diaCorteOpt = configOpt.map(ConfiguracionTarjeta::getDiaCorte);
         LocalDate fechaGasto = ingresoDTO.getFecha();
         LocalDate fechaMostrar = fechaGasto;
         
         // Si la compra es en el día de corte o después, moverla al siguiente mes
-        if (diaCorte != null && fechaGasto.getDayOfMonth() >= diaCorte) {
+        if (diaCorteOpt.isPresent() && fechaGasto.getDayOfMonth() >= diaCorteOpt.get()) {
             fechaMostrar = fechaGasto.plusMonths(1).withDayOfMonth(1);
         }
         
@@ -109,9 +110,7 @@ public class IngresosServiceImpl implements IngresosService {
         ingreso.setCuotaActual(1);
         ingreso.setMontoOriginal(ingresoDTO.getMonto());
         ingreso.setNombreTarjeta(nombreTarjeta);
-        if (diaCorte != null) {
-            ingreso.setDiaCorte(diaCorte);
-        }
+        diaCorteOpt.ifPresent(ingreso::setDiaCorte);
         
         return ingresosDao.save(ingreso);
     }
@@ -124,12 +123,12 @@ public class IngresosServiceImpl implements IngresosService {
         Optional<ConfiguracionTarjeta> configOpt = configuracionTarjetaService
                 .obtenerConfiguracionPorUsuarioYTarjeta(usuario, nombreTarjeta);
         
-        Integer diaCorte = configOpt.map(ConfiguracionTarjeta::getDiaCorte).orElse(null);
+        Optional<Integer> diaCorteOpt = configOpt.map(ConfiguracionTarjeta::getDiaCorte);
         LocalDate fechaGasto = ingresoDTO.getFecha();
         LocalDate fechaInicio = fechaGasto;
         
         // Si la compra es en el día de corte o después, moverla al siguiente mes
-        if (diaCorte != null && fechaGasto.getDayOfMonth() >= diaCorte) {
+        if (diaCorteOpt.isPresent() && fechaGasto.getDayOfMonth() >= diaCorteOpt.get()) {
             fechaInicio = fechaGasto.plusMonths(1).withDayOfMonth(1);
         }
         
@@ -148,9 +147,7 @@ public class IngresosServiceImpl implements IngresosService {
         gastoPadre.setCuotaActual(1);
         gastoPadre.setMontoOriginal(ingresoDTO.getMonto());
         gastoPadre.setNombreTarjeta(nombreTarjeta);
-        if (diaCorte != null) {
-            gastoPadre.setDiaCorte(diaCorte);
-        }
+        diaCorteOpt.ifPresent(gastoPadre::setDiaCorte);
         
         Ingresos gastoPadreGuardado = ingresosDao.save(gastoPadre);
         
@@ -170,9 +167,7 @@ public class IngresosServiceImpl implements IngresosService {
             cuota.setMontoOriginal(ingresoDTO.getMonto());
             cuota.setGastoPadreId(gastoPadreGuardado.getId());
             cuota.setNombreTarjeta(nombreTarjeta);
-            if (diaCorte != null) {
-                cuota.setDiaCorte(diaCorte);
-            }
+            diaCorteOpt.ifPresent(cuota::setDiaCorte);
             
             ingresosDao.save(cuota);
         }
@@ -181,7 +176,7 @@ public class IngresosServiceImpl implements IngresosService {
     }
     
     private String obtenerNombreTarjeta(String metodoPago) {
-        if (metodoPago == null) return null;
+        if (metodoPago == null) return "";
         
         // Mapeo de método de pago a nombre de tarjeta
         String nombreBase = metodoPago.replace("credito-", "");
@@ -212,18 +207,22 @@ public class IngresosServiceImpl implements IngresosService {
     @Override
     @Transactional(readOnly = true)
     public Optional<Ingresos> buscarPorId(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         return ingresosDao.findById(id);
     }
 
     @Override
     @Transactional
     public void eliminarIngreso(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         ingresosDao.deleteById(id);
     }
 
     @Override
     @Transactional
     public Ingresos actualizarIngreso(Long id, IngresoDTO ingresoDTO) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        Objects.requireNonNull(ingresoDTO, "ingresoDTO no puede ser null");
         Ingresos ingreso = ingresosDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Ingreso no encontrado"));
         
@@ -240,6 +239,7 @@ public class IngresosServiceImpl implements IngresosService {
     @Override
     @Transactional
     public Ingresos saveIngresos(Ingresos ingresos) {
+        Objects.requireNonNull(ingresos, "ingresos no puede ser null");
         return ingresosDao.save(ingresos);
     }
 
@@ -251,13 +251,15 @@ public class IngresosServiceImpl implements IngresosService {
 
     @Override
     @Transactional(readOnly = true)
-    public Ingresos findIngresosById(Long id) {
-        return ingresosDao.findById(id).orElse(null);
+    public Optional<Ingresos> findIngresosById(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
+        return ingresosDao.findById(id);
     }
 
     @Override
     @Transactional
     public void deleteIngresos(Long id) {
+        Objects.requireNonNull(id, "id no puede ser null");
         ingresosDao.deleteById(id);
     }
 }
