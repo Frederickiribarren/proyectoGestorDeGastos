@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.Comparator;
@@ -63,34 +64,52 @@ public class ReportesController {
         
         Usuario usuario = usuarioOpt.get();
 
-        // Obtener últimos 6 meses
+        // Obtener todos los gastos e ingresos del usuario
+        List<Ingresos> todosGastos = ingresosService.obtenerIngresosPorUsuario(usuario);
+        List<IngresoMonetario> todosIngresos = ingresoMonetarioService.obtenerIngresosPorUsuario(usuario);
+
+        // Obtener todos los meses con datos (gastos o ingresos)
+        Set<YearMonth> mesesConDatos = new TreeSet<>();
+        
+        for (Ingresos gasto : todosGastos) {
+            mesesConDatos.add(YearMonth.from(gasto.getFecha()));
+        }
+        
+        for (IngresoMonetario ingreso : todosIngresos) {
+            mesesConDatos.add(YearMonth.from(ingreso.getFecha()));
+        }
+        
+        // Obtener los últimos 6 meses con datos (ordenados)
+        List<YearMonth> ultimos6MesesConDatos = mesesConDatos.stream()
+            .sorted((m1, m2) -> m2.compareTo(m1)) // Orden descendente
+            .limit(6)
+            .sorted() // Reordenar ascendente para el gráfico
+            .collect(Collectors.toList());
+
         List<String> meses = new ArrayList<>();
         List<Double> gastosData = new ArrayList<>();
         List<Double> ingresosData = new ArrayList<>();
-
-        YearMonth mesActual = YearMonth.now();
         
-        for (int i = 5; i >= 0; i--) {
-            YearMonth mes = mesActual.minusMonths(i);
-            meses.add(mes.getMonth().toString().substring(0, 3) + " " + mes.getYear());
+        for (YearMonth mes : ultimos6MesesConDatos) {
+            // Formatear etiqueta del mes (ej: "Nov 2025")
+            String mesLabel = mes.getMonth().getDisplayName(TextStyle.SHORT, new Locale("es", "ES")) 
+                            + " " + mes.getYear();
+            meses.add(mesLabel);
+
+            LocalDate inicioMes = mes.atDay(1);
+            LocalDate finMes = mes.atEndOfMonth();
 
             // Calcular gastos del mes
-            double totalGastos = ingresosService.obtenerIngresosPorUsuario(usuario).stream()
-                    .filter(gasto -> {
-                        LocalDate fecha = gasto.getFecha();
-                        return YearMonth.from(fecha).equals(mes);
-                    })
-                    .mapToDouble(Ingresos::getMonto)
-                    .sum();
+            double totalGastos = todosGastos.stream()
+                .filter(g -> !g.getFecha().isBefore(inicioMes) && !g.getFecha().isAfter(finMes))
+                .mapToDouble(Ingresos::getMonto)
+                .sum();
 
             // Calcular ingresos del mes
-            double totalIngresos = ingresoMonetarioService.obtenerIngresosPorUsuario(usuario).stream()
-                    .filter(ingreso -> {
-                        LocalDate fecha = ingreso.getFecha();
-                        return YearMonth.from(fecha).equals(mes);
-                    })
-                    .mapToDouble(IngresoMonetario::getMonto)
-                    .sum();
+            double totalIngresos = todosIngresos.stream()
+                .filter(i -> !i.getFecha().isBefore(inicioMes) && !i.getFecha().isAfter(finMes))
+                .mapToDouble(IngresoMonetario::getMonto)
+                .sum();
 
             gastosData.add(totalGastos);
             ingresosData.add(totalIngresos);
