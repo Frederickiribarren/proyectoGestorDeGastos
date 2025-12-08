@@ -51,6 +51,10 @@ public class Usuario {
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
     
+    @Lob
+    @Column(name = "foto_perfil", columnDefinition = "TEXT")
+    private String fotoPerfil;
+    
     @Column(name = "palabra_seguridad")
     private String palabraSeguridad;
     
@@ -214,6 +218,14 @@ public class Usuario {
 
     public void setPalabraSeguridad(String palabraSeguridad) {
         this.palabraSeguridad = palabraSeguridad;
+    }
+
+    public String getFotoPerfil() {
+        return fotoPerfil;
+    }
+
+    public void setFotoPerfil(String fotoPerfil) {
+        this.fotoPerfil = fotoPerfil;
     }
 
 }

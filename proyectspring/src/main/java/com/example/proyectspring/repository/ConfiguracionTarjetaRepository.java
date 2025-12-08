@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.stereotype.Repository;
 
 import com.example.proyectspring.entity.ConfiguracionTarjeta;
@@ -16,5 +17,6 @@ public interface ConfiguracionTarjetaRepository extends JpaRepository<Configurac
     
     Optional<ConfiguracionTarjeta> findByUsuarioAndNombreTarjeta(Usuario usuario, String nombreTarjeta);
     
+    @Modifying
     void deleteByUsuario(Usuario usuario);
 }

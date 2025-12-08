@@ -11,9 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.proyectspring.dao.IUsuarioDao;
-import com.example.proyectspring.dao.IIngresosDao;
-import com.example.proyectspring.repository.IngresoMonetarioRepository;
-import com.example.proyectspring.repository.ConfiguracionTarjetaRepository;
 import com.example.proyectspring.repository.ConfiguracionUsuarioRepository;
 import com.example.proyectspring.dto.PerfilDTO;
 import com.example.proyectspring.dto.RegistroDTO;
@@ -28,15 +25,6 @@ public class UsuarioServiceImpl implements UsuarioService {
     
     private final IUsuarioDao usuarioDao;
     private final PasswordEncoder passwordEncoder;
-    
-    @Autowired
-    private IIngresosDao ingresosDao;
-    
-    @Autowired
-    private IngresoMonetarioRepository ingresoMonetarioRepository;
-    
-    @Autowired
-    private ConfiguracionTarjetaRepository configuracionTarjetaRepository;
     
     @Autowired
     private ConfiguracionUsuarioRepository configuracionUsuarioRepository;
@@ -232,50 +220,53 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Transactional
     @SuppressWarnings("null") // JPA Repository methods don't have @NonNull annotations
     public void eliminarCuentaPermanentemente(Long id, EliminarCuentaDTO eliminarCuentaDTO) throws Exception {
+        System.out.println("=== SERVICE: Inicio eliminarCuentaPermanentemente ===");
         Objects.requireNonNull(id, "id no puede ser null");
         Objects.requireNonNull(eliminarCuentaDTO, "eliminarCuentaDTO no puede ser null");
         Usuario usuario = usuarioDao.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         
+        System.out.println("Usuario encontrado: " + usuario.getEmail());
+        
         // Verificar confirmación
         if (!eliminarCuentaDTO.isConfirmarEliminacion()) {
+            System.out.println("ERROR: No confirmó eliminación");
             throw new Exception("Debe confirmar la eliminación de la cuenta");
         }
+        System.out.println("✓ Confirmación OK");
         
         // Verificar contraseña
         if (!passwordEncoder.matches(eliminarCuentaDTO.getPassword(), usuario.getPassword())) {
+            System.out.println("ERROR: Contraseña incorrecta");
             throw new Exception("Contraseña incorrecta");
         }
+        System.out.println("✓ Contraseña OK");
         
         // Verificar si tiene 2FA activado
         Optional<ConfiguracionUsuario> configOpt = configuracionUsuarioRepository.findByUsuario(usuario);
         boolean requiere2FA = configOpt.isPresent() && configOpt.get().isAutenticacionDosFactores();
         
+        System.out.println("Requiere 2FA: " + requiere2FA);
+        
         // Verificar palabra de seguridad solo si tiene 2FA activado
         if (requiere2FA && usuario.getPalabraSeguridad() != null) {
             if (eliminarCuentaDTO.getPalabraSeguridad() == null || eliminarCuentaDTO.getPalabraSeguridad().isEmpty()) {
+                System.out.println("ERROR: Falta palabra de seguridad");
                 throw new Exception("Debe ingresar la palabra de seguridad (2FA activado)");
             }
             if (!passwordEncoder.matches(eliminarCuentaDTO.getPalabraSeguridad(), usuario.getPalabraSeguridad())) {
+                System.out.println("ERROR: Palabra de seguridad incorrecta");
                 throw new Exception("Palabra de seguridad incorrecta");
             }
+            System.out.println("✓ Palabra de seguridad OK");
         }
         
-        // Eliminar datos relacionados en cascada
-        // 1. Eliminar configuración del usuario
-        configOpt.ifPresent(config -> configuracionUsuarioRepository.delete(config));
-        
-        // 2. Eliminar todos los gastos del usuario
-        ingresosDao.deleteByUsuario(usuario);
-        
-        // 3. Eliminar todos los ingresos monetarios del usuario
-        ingresoMonetarioRepository.deleteByUsuario(usuario);
-        
-        // 4. Eliminar configuraciones de tarjetas del usuario
-        configuracionTarjetaRepository.deleteByUsuario(usuario);
-        
-        // 5. Finalmente eliminar el usuario
+        System.out.println("Ejecutando deleteById para usuario ID: " + id);
+        // Gracias a @OnDelete(CASCADE) en las entidades, la base de datos
+        // eliminará automáticamente todos los registros relacionados
         usuarioDao.deleteById(id);
+        System.out.println("✓ Usuario eliminado de la base de datos");
+        System.out.println("=== SERVICE: Fin eliminarCuentaPermanentemente ===");
     }
 
     // Métodos de recuperación de contraseña

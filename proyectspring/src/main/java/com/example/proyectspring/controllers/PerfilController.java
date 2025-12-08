@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.proyectspring.dto.PerfilDTO;
@@ -225,22 +227,34 @@ public class PerfilController {
                                  RedirectAttributes redirectAttributes,
                                  HttpServletRequest request,
                                  HttpServletResponse response) {
+        System.out.println("=== INICIO ELIMINACIÓN DE CUENTA ===");
+        
         if (principal == null) {
+            System.out.println("ERROR: Principal es null");
             return "redirect:/login";
         }
         
         if (result.hasErrors()) {
+            System.out.println("ERROR: Errores de validación: " + result.getAllErrors());
             redirectAttributes.addFlashAttribute("errorEliminacion", "Datos incompletos");
             return "redirect:/perfil";
         }
         
         try {
             String email = principal.getName();
+            System.out.println("Usuario email: " + email);
             Usuario usuario = usuarioService.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
             
+            System.out.println("Usuario ID: " + usuario.getId());
+            System.out.println("DTO - Password: " + (eliminarCuentaDTO.getPassword() != null ? "presente" : "null"));
+            System.out.println("DTO - Confirmar: " + eliminarCuentaDTO.isConfirmarEliminacion());
+            System.out.println("DTO - Palabra seguridad: " + (eliminarCuentaDTO.getPalabraSeguridad() != null ? "presente" : "null"));
+            
             // Eliminar cuenta permanentemente
             usuarioService.eliminarCuentaPermanentemente(usuario.getId(), eliminarCuentaDTO);
+            
+            System.out.println("Cuenta eliminada exitosamente, cerrando sesión...");
             
             // Cerrar sesión manualmente
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -250,11 +264,56 @@ public class PerfilController {
             
             // Redirigir al login con mensaje de cuenta eliminada
             redirectAttributes.addFlashAttribute("mensajeEliminacion", "Tu cuenta ha sido eliminada permanentemente");
+            System.out.println("=== ELIMINACIÓN EXITOSA ===");
             return "redirect:/login?cuentaEliminada";
             
         } catch (Exception e) {
+            System.out.println("ERROR al eliminar cuenta: " + e.getMessage());
+            e.printStackTrace();
             redirectAttributes.addFlashAttribute("errorEliminacion", e.getMessage());
             return "redirect:/perfil";
         }
+    }
+    
+    @PostMapping("/api/perfil/guardar-foto")
+    @ResponseBody
+    public java.util.Map<String, Object> guardarFotoPerfil(
+            @RequestBody java.util.Map<String, String> payload,
+            Principal principal) {
+        
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        
+        try {
+            if (principal == null) {
+                response.put("success", false);
+                response.put("message", "Usuario no autenticado");
+                return response;
+            }
+            
+            String email = principal.getName();
+            Usuario usuario = usuarioService.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+            
+            String fotoBase64 = payload.get("fotoBase64");
+            
+            if (fotoBase64 == null || fotoBase64.isEmpty()) {
+                response.put("success", false);
+                response.put("message", "No se recibió ninguna imagen");
+                return response;
+            }
+            
+            // Guardar la foto en Base64 en la base de datos
+            usuario.setFotoPerfil(fotoBase64);
+            usuarioService.saveUsuario(usuario);
+            
+            response.put("success", true);
+            response.put("message", "Foto de perfil actualizada correctamente");
+            
+        } catch (Exception e) {
+            response.put("success", false);
+            response.put("message", "Error al guardar la foto: " + e.getMessage());
+        }
+        
+        return response;
     }
 }

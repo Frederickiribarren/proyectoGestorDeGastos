@@ -13,6 +13,7 @@ public class ConfiguracionTarjeta {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Usuario usuario;
     
     @Column(name = "nombre_tarjeta", nullable = false)

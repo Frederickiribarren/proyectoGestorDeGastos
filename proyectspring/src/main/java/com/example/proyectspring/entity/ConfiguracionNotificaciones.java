@@ -16,6 +16,7 @@ public class ConfiguracionNotificaciones {
     
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id", nullable = false, unique = true)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Usuario usuario;
     
     @Column(name = "notificaciones_email", nullable = false)
