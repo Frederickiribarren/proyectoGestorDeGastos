@@ -16,6 +16,7 @@ import com.example.proyectspring.entity.Ingresos;
 import com.example.proyectspring.entity.Usuario;
 import com.example.proyectspring.service.ConfiguracionTarjetaService;
 import com.example.proyectspring.service.IngresosService;
+import com.example.proyectspring.service.NotificacionService;
 
 @Service
 public class IngresosServiceImpl implements IngresosService {
@@ -42,6 +43,9 @@ public class IngresosServiceImpl implements IngresosService {
     
     @Autowired
     private ConfiguracionTarjetaService configuracionTarjetaService;
+    
+    @Autowired
+    private NotificacionService notificacionService;
 
     public IngresosServiceImpl(IIngresosDao ingresosDao) {
         this.ingresosDao = ingresosDao;
@@ -78,7 +82,17 @@ public class IngresosServiceImpl implements IngresosService {
             ingreso.setCuotaActual(1);
             ingreso.setMontoOriginal(ingresoDTO.getMonto());
             
-            return ingresosDao.save(ingreso);
+            Ingresos saved = ingresosDao.save(ingreso);
+            
+            // Enviar notificación si está habilitada
+            notificacionService.enviarNotificacionTransaccion(
+                usuario, 
+                "Gasto", 
+                ingresoDTO.getMonto(), 
+                ingresoDTO.getDescripcion()
+            );
+            
+            return saved;
         }
     }
     
@@ -112,7 +126,17 @@ public class IngresosServiceImpl implements IngresosService {
         ingreso.setNombreTarjeta(nombreTarjeta);
         diaCorteOpt.ifPresent(ingreso::setDiaCorte);
         
-        return ingresosDao.save(ingreso);
+        Ingresos saved = ingresosDao.save(ingreso);
+        
+        // Enviar notificación si está habilitada
+        notificacionService.enviarNotificacionTransaccion(
+            usuario, 
+            "Gasto (Tarjeta de Crédito)", 
+            ingresoDTO.getMonto(), 
+            ingresoDTO.getDescripcion()
+        );
+        
+        return saved;
     }
     
     private Ingresos guardarIngresoConCuotas(IngresoDTO ingresoDTO, Usuario usuario, Integer numeroCuotas) {
@@ -171,6 +195,14 @@ public class IngresosServiceImpl implements IngresosService {
             
             ingresosDao.save(cuota);
         }
+        
+        // Enviar notificación si está habilitada (solo para la primera cuota)
+        notificacionService.enviarNotificacionTransaccion(
+            usuario, 
+            "Gasto en " + numeroCuotas + " cuotas", 
+            ingresoDTO.getMonto(), 
+            ingresoDTO.getDescripcion() + " (" + numeroCuotas + " cuotas de $" + montoPorCuota + ")"
+        );
         
         return gastoPadreGuardado;
     }

@@ -10,6 +10,7 @@ import com.example.proyectspring.entity.IngresoMonetario;
 import com.example.proyectspring.entity.Usuario;
 import com.example.proyectspring.repository.IngresoMonetarioRepository;
 import com.example.proyectspring.service.IngresoMonetarioService;
+import com.example.proyectspring.service.NotificacionService;
 
 @Service
 public class IngresoMonetarioServiceImpl implements IngresoMonetarioService {
@@ -17,10 +18,23 @@ public class IngresoMonetarioServiceImpl implements IngresoMonetarioService {
     @Autowired
     private IngresoMonetarioRepository ingresoMonetarioRepository;
     
+    @Autowired
+    private NotificacionService notificacionService;
+    
     @Override
     public IngresoMonetario guardarIngreso(IngresoMonetario ingreso) {
         java.util.Objects.requireNonNull(ingreso, "ingreso no puede ser null");
-        return ingresoMonetarioRepository.save(ingreso);
+        IngresoMonetario saved = ingresoMonetarioRepository.save(ingreso);
+        
+        // Enviar notificación si está habilitada
+        notificacionService.enviarNotificacionTransaccion(
+            ingreso.getUsuario(), 
+            "Ingreso", 
+            ingreso.getMonto(), 
+            ingreso.getDescripcion()
+        );
+        
+        return saved;
     }
     
     @Override
