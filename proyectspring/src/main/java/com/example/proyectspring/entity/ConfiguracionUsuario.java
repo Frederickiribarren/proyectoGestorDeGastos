@@ -13,6 +13,7 @@ public class ConfiguracionUsuario {
     
     @OneToOne
     @JoinColumn(name = "usuario_id", unique = true, nullable = false)
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.CASCADE)
     private Usuario usuario;
     
     // Apariencia

@@ -414,3 +414,129 @@ code {
     margin-bottom: 0.5rem;
 }
 
+/* ====================
+   EDITOR DE FOTO DE PERFIL - CANVAS NATIVO
+   ==================== */
+
+/* Contenedor del canvas */
+.image-crop-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #000;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.image-canvas {
+    max-width: 100%;
+    height: auto;
+    cursor: grab;
+    border-radius: 0.75rem;
+    display: block;
+}
+
+.image-canvas:active {
+    cursor: grabbing;
+}
+
+/* Controles de zoom */
+.zoom-controls {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.form-range {
+    height: 8px;
+    background: linear-gradient(to right, #e9ecef 0%, #0d6efd 100%);
+    border-radius: 10px;
+    outline: none;
+}
+
+.form-range::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    background: #0d6efd;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.form-range::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 3px 8px rgba(13, 110, 253, 0.4);
+}
+
+.form-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: #0d6efd;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.form-range::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 3px 8px rgba(13, 110, 253, 0.4);
+}
+
+/* Modal responsivo */
+#cropImageModal .modal-dialog {
+    max-width: 500px;
+}
+
+#cropImageModal .modal-content {
+    border-radius: 1rem;
+    border: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+#cropImageModal .modal-body {
+    padding: 2rem 1.5rem;
+}
+
+/* Ajustes responsive para el modal */
+@media (max-width: 768px) {
+    #cropImageModal .modal-dialog {
+        margin: 0.5rem;
+    }
+    
+    .image-canvas {
+        max-width: 100%;
+    }
+    
+    #cropImageModal .modal-body {
+        padding: 1.5rem 1rem;
+    }
+}
+
+/* Mejorar la apariencia del modal */
+#cropImageModal .modal-content {
+    border-radius: 1rem;
+    border: none;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+#cropImageModal .modal-header {
+    padding: 1.5rem 1.5rem 1rem;
+}
+
+#cropImageModal .modal-footer {
+    padding: 1rem 1.5rem 1.5rem;
+}
+
+/* Animación suave para la imagen del avatar */
+#profileAvatarImg {
+    transition: opacity 0.3s ease-in-out;
+}
+
+#profileAvatarIcon {
+    transition: opacity 0.3s ease-in-out;
+}
+

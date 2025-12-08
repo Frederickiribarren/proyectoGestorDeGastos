@@ -151,3 +151,63 @@
         height: 36px;
     }
 }
+
+/* ====================
+   AVATARES DE USUARIO
+   ==================== */
+
+/* Avatar en el navbar (toggler) */
+.navbar-avatar-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.navbar-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
+    transition: all 0.3s ease;
+}
+
+.navbar-avatar:hover {
+    border-color: rgba(255, 255, 255, 0.8);
+}
+
+/* Avatar en el dropdown del navbar */
+.navbar-dropdown-avatar-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.navbar-dropdown-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Avatar en el sidebar */
+.sidebar-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+}
+
+.sidebar-avatar:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.user-avatar {
+    display: inline-block;
+}

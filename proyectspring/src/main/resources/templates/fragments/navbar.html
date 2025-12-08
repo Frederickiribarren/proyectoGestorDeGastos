@@ -16,13 +16,13 @@
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" 
                        data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle fs-5"></i>
+                        
                         <span th:text="${usuario != null ? usuario.nombre : 'Usuario'}">Usuario</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end user-dropdown shadow-lg border-0 mt-2 py-2">
                         <li class="dropdown-header px-3 pb-2">
                             <div class="d-flex align-items-center gap-2">
-                                <i class="bi bi-person-circle text-primary fs-4"></i>
+                            
                                 <div>
                                     <div class="fw-bold text-dark" 
                                          th:text="${usuario != null ? usuario.nombre + ' ' + (usuario.apellido ?: '') : 'Usuario Demo'}">Usuario Demo</div>
@@ -31,7 +31,6 @@
                                 </div>
                             </div>
                         </li>
-                        <!-- 'Mi Perfil' moved to sidebar for consistent navigation -->
                         <!-- Configuración movida al sidebar para mayor consistencia -->
                         <li><hr class="dropdown-divider my-2"></li>
                         <li>
