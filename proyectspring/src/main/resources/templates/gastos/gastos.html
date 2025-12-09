@@ -126,12 +126,12 @@
                 <thead class="table-light">
                   <tr>
                     <!-- <th class="ps-4">#</th> -->
-                    <th>Fecha</th>
-                    <th>Descripción</th>
-                    <th>Categoría</th>
-                    <th>Método de Pago</th>
-                    <th class="text-end">Monto</th>
-                    <th class="text-center">Acciones</th>
+                    <th class="fw-bold">FECHA</th>
+                    <th class="fw-bold">DESCRIPCIÓN</th>
+                    <th class="fw-bold">CATEGORÍA</th>
+                    <th class="fw-bold">MÉTODO DE PAGO</th>
+                    <th class="text-end fw-bold">MONTO</th>
+                    <th class="text-center fw-bold">ACCIONES</th>
                   </tr>
                 </thead>
                 <tbody id="tbodyGastos">
@@ -140,7 +140,9 @@
                     th:attr="data-descripcion=${gasto.descripcion}, data-categoria=${gasto.categoria}, data-fecha=${gasto.fecha}">
                     <!-- <td class="ps-4" th:text="${iterStat.count}">1</td> -->
                     <td th:text="${#temporals.format(gasto.fecha, 'dd/MM/yyyy')}">01/11/2024</td>
-                    <td th:text="${gasto.descripcion}">Descripción</td>
+                    <td>
+                      <div class="fw-medium" th:text="${gasto.descripcion}">Descripción</div>
+                    </td>
                     <td>
                       <span class="badge badge-categoria" th:classappend="${'badge-' + gasto.categoria}"
                         th:text="${gasto.categoria}">Categoría</span>
@@ -148,7 +150,7 @@
                     <td>
                       <span class="badge badge-pago badge-debito" th:text="${gasto.metodoPago}">Método</span>
                     </td>
-                    <td class="text-end fw-semibold" th:attr="data-monto=${gasto.monto}"
+                    <td class="text-end fw-bold text-danger" th:attr="data-monto=${gasto.monto}"
                       th:text="${'$' + #numbers.formatDecimal(gasto.monto, 0, 'POINT', 0, 'COMMA') + ' CLP'}">$0 CLP
                     </td>
                     <td class="text-center">

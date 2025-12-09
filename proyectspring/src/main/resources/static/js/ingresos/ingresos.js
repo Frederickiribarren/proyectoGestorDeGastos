@@ -223,16 +223,6 @@ async function cargarIngresos() {
                 '$' + parseFloat(ingreso.monto).toLocaleString('es-CL', {minimumFractionDigits: 0, maximumFractionDigits: 0}) + ' CLP' : 
                 '$0 CLP';
             
-            // Icono según tipo
-            const iconosTipo = {
-                'sueldo': '💰',
-                'transferencia': '💸',
-                'trabajo_extra': '🛠️',
-                'bonificacion': '🎁',
-                'otro': '📦'
-            };
-            const icono = iconosTipo[ingreso.tipoIngreso] || '💵';
-            
             tr.innerHTML = `
                 <td>${fecha}</td>
                 <td>
@@ -241,27 +231,25 @@ async function cargarIngresos() {
                 </td>
                 <td>
                     <span class="badge bg-success-subtle text-success">
-                        ${icono} ${ingreso.tipoIngreso || '-'}
+                        ${ingreso.tipoIngreso || '-'}
                     </span>
                 </td>
                 <td>${ingreso.origen || '-'}</td>
                 <td class="text-end fw-bold text-success" data-monto="${ingreso.monto || 0}">${monto}</td>
                 <td class="text-center">
-                    <div class="btn-group btn-group-sm" role="group">
-                        <button type="button" class="btn btn-outline-primary btn-sm" 
-                                onclick="editarIngreso(${ingreso.id})" 
-                                title="Editar">
-                            <i class="bi bi-pencil"></i>
-                        </button>
-                        <button type="button" class="btn btn-outline-danger btn-sm" 
-                                data-bs-toggle="modal" 
-                                data-bs-target="#modalEliminarIngreso"
-                                data-ingreso-id="${ingreso.id}"
-                                data-ingreso-descripcion="${ingreso.descripcion || 'este ingreso'}"
-                                title="Eliminar">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </div>
+                    <button type="button" class="btn btn-sm btn-primary btn-action me-1" 
+                            onclick="editarIngreso(${ingreso.id})" 
+                            title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger btn-action" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#modalEliminarIngreso"
+                            data-ingreso-id="${ingreso.id}"
+                            data-ingreso-descripcion="${ingreso.descripcion || 'este ingreso'}"
+                            title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                    </button>
                 </td>
             `;
             

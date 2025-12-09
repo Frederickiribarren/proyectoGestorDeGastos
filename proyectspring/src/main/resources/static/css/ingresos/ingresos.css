@@ -1,0 +1,33 @@
+/* Estilos para la página de Ingresos */
+
+/* Tabla de ingresos */
+#tablaIngresos thead th {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+}
+
+#tablaIngresos tbody tr {
+    cursor: pointer;
+}
+
+#tablaIngresos tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+#tablaIngresos tbody td {
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+    font-size: 0.95rem;
+}
+
+/* Badges de tipo */
+#tablaIngresos .badge {
+    padding: 0.4rem 0.8rem;
+    font-weight: 500;
+    font-size: 0.85rem;
+    border-radius: 20px;
+}

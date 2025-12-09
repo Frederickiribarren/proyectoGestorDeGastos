@@ -1,0 +1,40 @@
+/* DESHABILITAR TODAS LAS TRANSICIONES Y TRANSFORMACIONES */
+
+* {
+    transition: none !important;
+    -webkit-transition: none !important;
+    -moz-transition: none !important;
+    -o-transition: none !important;
+}
+
+*:hover,
+*:focus,
+*:active {
+    transform: none !important;
+    -webkit-transform: none !important;
+    -moz-transform: none !important;
+    -o-transform: none !important;
+}
+
+/* Deshabilitar animaciones también */
+* {
+    animation: none !important;
+    -webkit-animation: none !important;
+    -moz-animation: none !important;
+    -o-animation: none !important;
+}
+
+/* Mantener solo opacity para fade de modales */
+.modal.fade {
+    transition: opacity 0.15s linear !important;
+}
+
+.modal-backdrop.fade {
+    transition: opacity 0.15s linear !important;
+}
+
+/* Permitir transiciones de color para hover de botones */
+.btn:hover,
+a:hover {
+    transition: background-color 0.1s ease !important;
+}

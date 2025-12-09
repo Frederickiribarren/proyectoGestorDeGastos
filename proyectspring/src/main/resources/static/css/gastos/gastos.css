@@ -39,6 +39,7 @@
 #tablaGastos tbody td {
     padding: 1rem 0.75rem;
     vertical-align: middle;
+    font-size: 0.95rem;
 }
 
 /* Badges de categorías */
