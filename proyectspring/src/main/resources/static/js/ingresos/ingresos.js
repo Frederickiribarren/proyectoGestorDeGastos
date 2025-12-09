@@ -286,12 +286,15 @@ function calcularEstadisticas() {
     
     if (filas.length === 0) {
         document.getElementById('totalMes').textContent = '$0 CLP';
-        document.getElementById('categoriaPrincipal').textContent = '-';
+        const promedioElement = document.getElementById('promedioMensual');
+        if (promedioElement) {
+            promedioElement.textContent = '$0 CLP';
+        }
         return;
     }
     
     let totalMes = 0;
-    const categoriasContador = {};
+    const mesesSet = new Set();
     
     filas.forEach(fila => {
         // Obtener monto desde el atributo data-monto
@@ -301,30 +304,29 @@ function calcularEstadisticas() {
             totalMes += monto;
         }
         
-        // Obtener categoría (está en el <small> dentro de la descripción)
-        const descripcionTd = fila.querySelector('td:nth-child(2)');
-        const categoriaSmall = descripcionTd.querySelector('small');
-        const categoria = categoriaSmall ? categoriaSmall.textContent.trim() : 'Sin categoría';
-        
-        categoriasContador[categoria] = (categoriasContador[categoria] || 0) + 1;
+        // Obtener mes de la fecha para calcular promedio
+        const fechaCelda = fila.querySelector('td:nth-child(1)');
+        if (fechaCelda) {
+            const fechaText = fechaCelda.textContent.trim();
+            if (fechaText && fechaText !== '-') {
+                const partes = fechaText.split('-');
+                if (partes.length === 3) {
+                    mesesSet.add(`${partes[2]}-${partes[1]}`); // año-mes
+                }
+            }
+        }
     });
     
     // Total del mes
     document.getElementById('totalMes').textContent = '$' + Math.round(totalMes).toLocaleString('es-CL') + ' CLP';
     
-    // Categoría principal
-    const categoriaPrincipal = Object.keys(categoriasContador).reduce((a, b) => 
-        categoriasContador[a] > categoriasContador[b] ? a : b, '-');
-    
-    // Iconos para categorías
-    const iconosCategorias = {
-        'mensual': '📅 Mensual',
-        'eventual': '🔄 Eventual',
-        'extraordinario': '⭐ Extraordinario',
-        'Sin categoría': '-'
-    };
-    
-    document.getElementById('categoriaPrincipal').textContent = iconosCategorias[categoriaPrincipal] || categoriaPrincipal;
+    // Promedio mensual (total dividido por cantidad de meses con datos, mínimo 1)
+    const cantidadMeses = mesesSet.size || 1;
+    const promedioMensual = totalMes / cantidadMeses;
+    const promedioElement = document.getElementById('promedioMensual');
+    if (promedioElement) {
+        promedioElement.textContent = '$' + Math.round(promedioMensual).toLocaleString('es-CL') + ' CLP';
+    }
 }
 
 // Poblar el select de meses con los meses que tienen datos
@@ -425,3 +427,110 @@ function limpiarFiltros() {
     seleccionarMesActual();
     aplicarFiltros();
 }
+
+// ============================================
+// EDITAR INGRESO
+// ============================================
+
+// Función para abrir modal de edición
+async function editarIngreso(id) {
+    try {
+        const response = await fetch(`/ingresos/${id}`);
+        const ingreso = await response.json();
+        
+        // Llenar el formulario con los datos del ingreso
+        document.getElementById('editIngresoId').value = ingreso.id;
+        document.getElementById('editIngresoDescripcion').value = ingreso.descripcion || '';
+        document.getElementById('editIngresoMonto').value = ingreso.monto || '';
+        document.getElementById('editIngresoFecha').value = ingreso.fecha || '';
+        document.getElementById('editIngresoTipo').value = ingreso.tipoIngreso || '';
+        document.getElementById('editIngresoOrigen').value = ingreso.origen || '';
+        document.getElementById('editIngresoCategoria').value = ingreso.categoria || '';
+        
+        // Mostrar/ocultar campo origen según el tipo
+        mostrarCampoOrigenEditar();
+        
+        // Abrir el modal
+        const modal = new bootstrap.Modal(document.getElementById('modalEditarIngreso'));
+        modal.show();
+        
+    } catch (error) {
+        console.error('Error al cargar ingreso:', error);
+        mostrarNotificacion('Error al cargar los datos del ingreso', 'danger');
+    }
+}
+
+// Mostrar/ocultar campo origen en edición
+function mostrarCampoOrigenEditar() {
+    const tipoSelect = document.getElementById('editIngresoTipo');
+    const divOrigen = document.getElementById('editDivOrigen');
+    
+    if (tipoSelect && divOrigen) {
+        const tiposConOrigen = ['transferencia', 'trabajo_extra', 'bonificacion', 'otro'];
+        if (tiposConOrigen.includes(tipoSelect.value)) {
+            divOrigen.style.display = 'block';
+        } else {
+            divOrigen.style.display = 'none';
+        }
+    }
+}
+
+// Event listener para cambio de tipo en edición
+const editTipoSelect = document.getElementById('editIngresoTipo');
+if (editTipoSelect) {
+    editTipoSelect.addEventListener('change', mostrarCampoOrigenEditar);
+}
+
+// Actualizar ingreso
+const btnActualizarIngreso = document.getElementById('btnActualizarIngreso');
+if (btnActualizarIngreso) {
+    btnActualizarIngreso.addEventListener('click', async function() {
+        const form = document.getElementById('formEditarIngreso');
+        
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        
+        const id = document.getElementById('editIngresoId').value;
+        const ingresoData = {
+            descripcion: document.getElementById('editIngresoDescripcion').value,
+            monto: parseFloat(document.getElementById('editIngresoMonto').value),
+            fecha: document.getElementById('editIngresoFecha').value,
+            tipoIngreso: document.getElementById('editIngresoTipo').value,
+            origen: document.getElementById('editIngresoOrigen').value || null,
+            categoria: document.getElementById('editIngresoCategoria').value || null
+        };
+        
+        try {
+            const headers = { 'Content-Type': 'application/json' };
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+            
+            const response = await fetch(`/ingresos/${id}`, {
+                method: 'PUT',
+                headers: headers,
+                body: JSON.stringify(ingresoData)
+            });
+            
+            if (response.ok) {
+                // Cerrar modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('modalEditarIngreso'));
+                modal.hide();
+                
+                // Recargar tabla
+                await cargarIngresos();
+                
+                mostrarNotificacion('Ingreso actualizado correctamente', 'success');
+            } else {
+                throw new Error('Error al actualizar');
+            }
+            
+        } catch (error) {
+            console.error('Error al actualizar ingreso:', error);
+            mostrarNotificacion('Error al actualizar el ingreso', 'danger');
+        }
+    });
+}
+

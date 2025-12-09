@@ -461,4 +461,66 @@ Si tienes preguntas o necesitas ayuda:
 
 ---
 
-*Última actualización: Noviembre 2024*
+## 🛠️ Cambios recientes (v33)
+
+Resumen de las modificaciones realizadas durante la sesión de desarrollo más reciente (diciembre 2025):
+
+- Frontend
+  - Se crearon y aplicaron estilos globales para unificar tipografía y tamaños entre las tablas de `Gastos` e `Ingresos`.
+  - Encabezados de tablas uniformes en mayúsculas y negrita (`fw-bold`) con estilo y color consistente.
+  - Badges de tipos y categorías normalizados (sin iconos emoji en los selects ni en badges de tipo de ingreso).
+  - Eliminación opcional de transiciones globales mediante `static/css/common/no-transitions.css` cuando fue requerido.
+  - Estilos y visibilidad corregidos en botones problemáticos (por ejemplo, el botón de eliminar cuenta y botones de acción en filas).
+
+- Comportamiento y UX
+  - Se reemplazaron llamadas nativas `confirm()` por modales Bootstrap para mantener consistencia visual.
+  - Modal de edición de ingreso agregado (`fragments/editarIngreso.html`) y estilizado (cabecera verde, botones consistentes).
+  - El modal de restablecer configuración fue removido cuando se solicitó y su lógica JS eliminada.
+
+- JavaScript (cliente)
+  - Implementada la función `editarIngreso(id)` en `static/js/ingresos/ingresos.js` para abrir modal de edición, poblar datos y enviar actualización.
+  - Se corrigió la carga de la tabla de ingresos (`/ingresos/listar`) y la lógica de estadísticas para trabajar con los elementos actuales del DOM.
+  - Manejo de CSRF en requests `fetch()` para operaciones de modificación (guardar, actualizar, eliminar).
+
+- Backend (Spring Boot)
+  - Endpoints añadidos/ajustados en `IngresosController`:
+    - `GET /ingresos/{id}` — obtener ingreso por id (con verificación de pertenencia al usuario).
+    - `PUT /ingresos/{id}` — actualizar ingreso (se guarda con `ingresoMonetarioService.guardarIngreso`).
+  - Servicio `IngresoMonetarioService` y su implementación actualizados para exponer `obtenerIngresoPorId(Long)` que devuelve `Optional`.
+  - Correcciones de seguridad y validaciones (null-safety en servicios y comprobaciones de usuario antes de modificar recursos).
+
+- DevOps / Docker
+  - `dockerfile` original documentado; se recomendó un Dockerfile multi-stage para producción y mantener la imagen con Maven para desarrollo.
+
+- Control de versiones
+  - Resuelto un merge pendiente en la rama `main` y enviado (`git push`) los cambios al remoto.
+
+Pruebas rápidas que puedes hacer ahora
+
+- Abrir la app y probar edición de un ingreso:
+  1. Ejecuta la app (`./mvnw spring-boot:run` o `java -jar target/*.jar`).
+  2. Ve a `http://localhost:8080/ingresos`.
+  3. Haz clic en el lápiz (editar) junto a un ingreso — debería abrir el modal con los datos.
+  4. Modifica y guarda; la tabla se recargará y mostrará un toast de éxito.
+
+- Probar eliminación de cuenta y botones:
+  - El botón "Eliminar mi Cuenta" ahora usa texto blanco en negrita sobre fondo rojo para mejor legibilidad.
+
+Archivos clave modificados
+
+- `static/js/ingresos/ingresos.js` — carga, edición y estadísticas de ingresos
+- `templates/ingresos/ingresos.html` — layout y widgets de la página de ingresos
+- `templates/gastos/gastos.html` — estilos de referencia y consistencia visual
+- `templates/fragments/editarIngreso.html` — modal de edición de ingreso
+- `src/main/java/.../controllers/IngresosController.java` — nuevos endpoints
+- `src/main/java/.../service/IngresoMonetarioService.java` y `.../impl/IngresoMonetarioServiceImpl.java` — API del servicio y null-safety
+- `static/css/common/no-transitions.css` — (opcional) archivo que desactiva transiciones globales
+
+Si quieres, puedo:
+- Actualizar el README para incluir ejemplos de payload para los endpoints (`/ingresos/{id}`) y un mini-API reference.
+- Generar un Dockerfile multi-stage en tu repo y probar un build local (si quieres imagen de producción reducida).
+
+---
+
+**Última actualización:** 2025-12-08
+

@@ -34,21 +34,12 @@
 
         <!-- RESUMEN RÁPIDO -->
         <div class="row mb-4">
-          <div class="col-md-6 mb-3 mb-md-0">
+          <div class="col-md-12 mb-3 mb-md-0">
             <div class="card border-0 bg-light shadow-sm">
               <div class="card-body text-center py-3">
-                <i class="bi bi-calendar-check text-success fs-3 mb-2"></i>
+                <i class="bi bi-cash-stack text-primary fs-3 mb-2"></i>
                 <h6 class="text-muted mb-1 small">Ingresos del Mes</h6>
-                <h4 class="fw-bold mb-0 text-success" id="totalMes">$0 CLP</h4>
-              </div>
-            </div>
-          </div>
-          <div class="col-md-6 mb-3 mb-md-0">
-            <div class="card border-0 bg-light shadow-sm">
-              <div class="card-body text-center py-3">
-                <i class="bi bi-star text-warning fs-3 mb-2"></i>
-                <h6 class="text-muted mb-1 small">Categoría Principal</h6>
-                <h4 class="fw-bold mb-0" id="categoriaPrincipal">-</h4>
+                <h4 class="fw-bold mb-0" id="totalMes">$0 CLP</h4>
               </div>
             </div>
           </div>
@@ -67,9 +58,9 @@
           <div class="col-md-3 mb-3 mb-md-0">
             <select class="form-select" id="filtroCategoria">
               <option value="">Todas las categorías</option>
-              <option value="mensual">📅 Mensual</option>
-              <option value="eventual">🔄 Eventual</option>
-              <option value="extraordinario">⭐ Extraordinario</option>
+              <option value="mensual">Mensual</option>
+              <option value="eventual">Eventual</option>
+              <option value="extraordinario">Extraordinario</option>
             </select>
           </div>
           <div class="col-md-3 mb-3 mb-md-0">
@@ -156,11 +147,11 @@
               <label for="tipoIngreso" class="form-label">Tipo de Ingreso *</label>
               <select class="form-select" id="tipoIngreso" name="tipoIngreso" required>
                 <option value="">Seleccionar...</option>
-                <option value="sueldo">💰 Sueldo</option>
-                <option value="transferencia">💸 Transferencia</option>
-                <option value="trabajo_extra">🛠️ Trabajo Extra</option>
-                <option value="bonificacion">🎁 Bonificación</option>
-                <option value="otro">📦 Otro</option>
+                <option value="sueldo">Sueldo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="trabajo_extra">Trabajo Extra</option>
+                <option value="bonificacion">Bonificación</option>
+                <option value="otro">Otro</option>
               </select>
             </div>
             
@@ -174,9 +165,9 @@
               <label for="categoria" class="form-label">Categoría</label>
               <select class="form-select" id="categoria" name="categoria">
                 <option value="">Ninguna</option>
-                <option value="mensual">📅 Mensual</option>
-                <option value="eventual">🔄 Eventual</option>
-                <option value="extraordinario">⭐ Extraordinario</option>
+                <option value="mensual">Mensual</option>
+                <option value="eventual">Eventual</option>
+                <option value="extraordinario">Extraordinario</option>
               </select>
             </div>
           </form>

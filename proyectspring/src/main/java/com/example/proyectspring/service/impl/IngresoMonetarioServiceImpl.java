@@ -2,6 +2,7 @@ package com.example.proyectspring.service.impl;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,14 @@ public class IngresoMonetarioServiceImpl implements IngresoMonetarioService {
         );
         
         return saved;
+    }
+    
+    @Override
+    public Optional<IngresoMonetario> obtenerIngresoPorId(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return ingresoMonetarioRepository.findById(id);
     }
     
     @Override

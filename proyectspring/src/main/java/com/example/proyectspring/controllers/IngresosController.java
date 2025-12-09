@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -84,6 +85,32 @@ public class IngresosController {
         return ResponseEntity.ok(ingresos);
     }
     
+    @GetMapping("/ingresos/{id}")
+    @ResponseBody
+    public ResponseEntity<?> obtenerIngresoPorId(@PathVariable Long id, Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body("No autenticado");
+        }
+        
+        try {
+            IngresoMonetario ingreso = ingresoMonetarioService.obtenerIngresoPorId(id)
+                    .orElseThrow(() -> new RuntimeException("Ingreso no encontrado"));
+            
+            // Verificar que el ingreso pertenece al usuario autenticado
+            String email = principal.getName();
+            Usuario usuario = usuarioService.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+            
+            if (!ingreso.getUsuario().getId().equals(usuario.getId())) {
+                return ResponseEntity.status(403).body("No autorizado");
+            }
+            
+            return ResponseEntity.ok(ingreso);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Error al obtener el ingreso: " + e.getMessage());
+        }
+    }
+    
     @PostMapping("/ingresos/guardar")
     @ResponseBody
     public ResponseEntity<?> guardarIngreso(@RequestBody IngresoMonetario ingreso, Principal principal) {
@@ -115,6 +142,35 @@ public class IngresosController {
             String email = principal.getName();
             Usuario usuario = usuarioService.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+            
+            ingreso.setId(id);
+            ingreso.setUsuario(usuario);
+            ingresoMonetarioService.guardarIngreso(ingreso);
+            return ResponseEntity.ok("Ingreso actualizado exitosamente");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Error al actualizar el ingreso: " + e.getMessage());
+        }
+    }
+    
+    @PutMapping("/ingresos/{id}")
+    @ResponseBody
+    public ResponseEntity<?> actualizarIngresoPut(@PathVariable Long id, @RequestBody IngresoMonetario ingreso, Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body("No autenticado");
+        }
+        
+        try {
+            String email = principal.getName();
+            Usuario usuario = usuarioService.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+            
+            // Verificar que el ingreso existe y pertenece al usuario
+            IngresoMonetario ingresoExistente = ingresoMonetarioService.obtenerIngresoPorId(id)
+                    .orElseThrow(() -> new RuntimeException("Ingreso no encontrado"));
+            
+            if (!ingresoExistente.getUsuario().getId().equals(usuario.getId())) {
+                return ResponseEntity.status(403).body("No autorizado");
+            }
             
             ingreso.setId(id);
             ingreso.setUsuario(usuario);
