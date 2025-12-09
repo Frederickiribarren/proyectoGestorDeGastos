@@ -1,28 +1,34 @@
 # Build stage: compile the project and produce a single executable JAR
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /workspace
 
 # Copy only Maven files first to leverage Docker cache for dependencies
-COPY pom.xml mvnw ./
-COPY .mvn .mvn
+# When building from repository root the build context is the repo root,
+# so reference the paths under `proyectspring/`.
+COPY proyectspring/pom.xml ./pom.xml
+COPY proyectspring/mvnw ./mvnw
+COPY proyectspring/.mvn .mvn
 RUN mvn -B -f pom.xml dependency:go-offline
 
 # Copy sources and build
-COPY src ./src
+COPY proyectspring/src ./src
 RUN mvn -B -DskipTests package
 
 ### Runtime stage: smaller image that only runs the JAR
-FROM eclipse-temurin:17-jre-focal AS runtime
+FROM eclipse-temurin:21-jre AS runtime
 LABEL maintainer="Frederick Iribarren <frederickiribarren@gmail.com>"
 LABEL description="Proyecto GestorDeGastos - Producción"
 LABEL version="1.0"
+
 
 WORKDIR /app
 # copy the fat/boot jar produced by the build stage
 COPY --from=build /workspace/target/*.jar app.jar
 
-# Create non-root user for improved security
-RUN addgroup --system app && adduser --system --ingroup app app || true
+# Create non-root user for improved security and ensure runtime directories are writable
+RUN addgroup --system app && adduser --system --ingroup app app || true \
+	&& mkdir -p /app/data \
+	&& chown -R app:app /app
 USER app
 
 ENV SPRING_PROFILES_ACTIVE=production
