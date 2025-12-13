@@ -38,7 +38,7 @@ public class SecurityConfig {
                 // Permitir acceso público a estas rutas
                 .requestMatchers("/", "/login", "/crearcuenta", "/registro", "/recuperar-password", "/recuperar-password/**").permitAll()
                 .requestMatchers("/css/**", "/js/**", "/image/**", "/images/**").permitAll()
-                .requestMatchers("/h2-console/**").permitAll()
+                
                 // Todas las demás rutas requieren autenticación
                 .anyRequest().authenticated()
             )
@@ -56,7 +56,7 @@ public class SecurityConfig {
                 .permitAll()
             )
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/h2-console/**", "/registro")
+                .ignoringRequestMatchers("/registro")
             )
             .headers(headers -> headers
                 .frameOptions(frameOptions -> frameOptions.sameOrigin())

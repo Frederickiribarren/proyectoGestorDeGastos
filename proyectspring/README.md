@@ -398,6 +398,31 @@ Las contribuciones son bienvenidas. Para contribuir:
 
 1. Fork el proyecto
 2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
+
+---
+
+## 🔒 Variables de entorno y prueba segura de la DB (local)
+
+Se añadió `proyectspring/.env.example` como plantilla. Nunca subas archivos que contengan secretos.
+
+- **Flujo recomendado**:
+  1. Copia `proyectspring/.env.example` a `proyectspring/.env`.
+  2. Rellena `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` en tu `.env`.
+  3. No subas `.env` al repositorio (ya está en `.gitignore`).
+
+- **Comando seguro para probar conexión (PowerShell)**:
+```
+cd "C:\Users\frede\OneDrive\Escritorio\proyectoGestorDeGastos\proyectspring"
+# copiar la plantilla y editar .env localmente
+cp .env.example .env
+# ejecutar cliente mysql temporal leyendo variables desde .env (no quedan en el repo)
+docker run --rm --env-file .env mysql:8.0 sh -c "MYSQL_PWD=\"$SPRING_DATASOURCE_PASSWORD\" mysql --host=gateway01.ap-northeast-1.prod.aws.tidbcloud.com --port=4000 -u\"$SPRING_DATASOURCE_USERNAME\" -e 'SELECT 1;'"
+```
+
+Notas:
+- Si tu base requiere TLS (ej. `sslMode=VERIFY_IDENTITY`) monta el CA con `-v` y añade `--ssl-ca=/path/to/ca.pem --ssl-mode=VERIFY_IDENTITY` al comando `mysql`.
+- Para CI/producción usa Secrets (GitHub Actions Secrets, Vault, etc.) y no incluyas credenciales en la imagen.
+
 3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
 4. Push a la rama (`git push origin feature/AmazingFeature`)
 5. Abre un Pull Request

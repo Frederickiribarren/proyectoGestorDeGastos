@@ -5,13 +5,13 @@ WORKDIR /workspace
 # Copy only Maven files first to leverage Docker cache for dependencies
 # When building from repository root the build context is the repo root,
 # so reference the paths under `proyectspring/`.
-COPY proyectspring/pom.xml ./pom.xml
-COPY proyectspring/mvnw ./mvnw
-COPY proyectspring/.mvn .mvn
+COPY pom.xml ./pom.xml
+COPY mvnw ./mvnw
+COPY .mvn .mvn
 RUN mvn -B -f pom.xml dependency:go-offline
 
 # Copy sources and build
-COPY proyectspring/src ./src
+COPY src ./src
 RUN mvn -B -DskipTests package
 
 ### Runtime stage: smaller image that only runs the JAR
