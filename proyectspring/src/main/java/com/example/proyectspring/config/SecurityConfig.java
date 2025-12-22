@@ -39,7 +39,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:8100"));
+        configuration.setAllowedOrigins(Arrays.asList(
+            "http://localhost:8100",
+            "https://notable-verla-frederickcorporationss-d8b9d1a9.koyeb.app"
+        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
@@ -59,7 +62,7 @@ public class SecurityConfig {
                 // Permitir acceso público a estas rutas
                 .requestMatchers("/", "/login", "/crearcuenta", "/json", "/registro", "/recuperar-password", "/recuperar-password/**").permitAll()
                 .requestMatchers("/api/login", "/api/**").permitAll() // Permitir acceso a endpoints de API
-                .requestMatchers("/css/**", "/js/**", "/image/**", "/images/**").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/image/**", "/images/**", "/favicon.ico", "/vendor/**").permitAll()
                 
                 // Todas las demás rutas requieren autenticación
                 .anyRequest().authenticated()
